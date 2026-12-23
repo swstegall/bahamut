@@ -922,6 +922,27 @@ TEST_CASE("Group runtime sends support desk runtime packets", "[map][map-runtime
     BAHAMUT_REQUIRE(ReadUInt8At(endTicket.clientSends[0].payload, 0x00) == 1, "runtime end GM ticket should write end flag");
 }
 
+TEST_CASE("Group runtime delivers a support desk failure reply with its error", "[map][map-runtime-group-social]")
+{
+    PrimedMapRuntime          primed(MakeCharacter());
+    bahamut::map::MapRuntime& runtime = primed.runtime;
+
+    bahamut::map::MapSession* session = runtime.Sessions().GetSession(0x100);
+    BAHAMUT_REQUIRE(session != nullptr, "support desk failure setup should have session");
+    session->character.reset();
+
+    const auto request = bahamut::protocol::MakeGameMessageSubPacket(
+        static_cast<std::uint16_t>(bahamut::protocol::MapClientOpcode::EndGMTicketRequest), 0x100, {});
+    BAHAMUT_REQUIRE(request.has_value(), "support desk failure request should build");
+
+    const bahamut::map::MapRuntimeResult result = runtime.ProcessClientSubPacket(*request);
+
+    BAHAMUT_REQUIRE(result.packetError == bahamut::map::MapPacketProcessorError::MissingCharacter, "runtime should still report the failure");
+    BAHAMUT_REQUIRE(result.clientSends.size() == 1, "runtime should deliver the failure reply");
+    BAHAMUT_REQUIRE(HasOpcode(result.clientSends[0], bahamut::protocol::MapServerOpcode::EndGMTicket), "runtime failure reply should be EndGMTicket");
+    BAHAMUT_REQUIRE(ReadUInt8At(result.clientSends[0].payload, 0x00) == 0, "runtime failure reply should write false flag");
+}
+
 TEST_CASE("Support desk runtime is rejected without an actor", "[map][map-runtime-group-social]")
 {
     PrimedMapRuntime          primed(MakeCharacter());

@@ -290,6 +290,10 @@ MapPacketProcessorResult processMapBackendSubPacketStreamInternal(
         {
             result.error      = packetResult.error;
             result.parseError = packetResult.parseError;
+            result.clientSends.insert(
+                result.clientSends.end(),
+                std::make_move_iterator(packetResult.clientSends.begin()),
+                std::make_move_iterator(packetResult.clientSends.end()));
             return result;
         }
 
@@ -329,6 +333,8 @@ MapPacketProcessorResult WrapSessionPlan(std::uint32_t sessionId, MapSessionPlan
         MapPacketProcessorResult result;
         result.scope = plan.scope;
         result.error = toProcessorError(plan.error);
+        StampPacketTargets(plan.failureSends, sessionId);
+        result.clientSends = std::move(plan.failureSends);
         return result;
     }
 

@@ -2549,7 +2549,9 @@ TEST_CASE("Map packet processor reports a repository failure for a GM support ti
 
     BAHAMUT_REQUIRE(!result.Succeeded(), "map processor failing persistent GM support ticket should fail");
     BAHAMUT_REQUIRE(result.error == bahamut::map::MapPacketProcessorError::SupportDeskSaveFailed, "map processor failing persistent GM support ticket should report save failure");
-    BAHAMUT_REQUIRE(result.clientSends.empty(), "map processor failing persistent GM support ticket should not send response");
+    BAHAMUT_REQUIRE(result.clientSends.size() == 1, "map processor failing persistent GM support ticket should send one failure response");
+    BAHAMUT_REQUIRE(HasOpcode(result.clientSends[0], bahamut::protocol::MapServerOpcode::GMTicketSentResponse), "map processor failing persistent GM support ticket should answer with GMTicketSentResponse");
+    BAHAMUT_REQUIRE(result.clientSends[0].payload[0] == 0, "map processor failing persistent GM support ticket should write false flag");
     BAHAMUT_REQUIRE(ticketCallCount == 1, "map processor failing persistent GM support ticket should try to save once");
 }
 

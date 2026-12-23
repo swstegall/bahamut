@@ -2396,6 +2396,10 @@ bool MapRuntime::AppendPacketResult(
         result.error       = MapRuntimeError::PacketProcessorFailed;
         result.packetError = packetResult.error;
         result.parseError  = packetResult.parseError;
+        result.clientSends.insert(
+            result.clientSends.end(),
+            std::make_move_iterator(packetResult.clientSends.begin()),
+            std::make_move_iterator(packetResult.clientSends.end()));
         return false;
     }
 

@@ -25,19 +25,21 @@ struct MapSessionPlan
     // Only ApplySessionEnd populates this world-facing confirmation.
     std::optional<bahamut::ipc::SessionEndConfirm> send;
     std::vector<protocol::SubPacket>               clientSends;
-    std::vector<bahamut::ipc::AnyMessage>          backendSends;
-    std::vector<MapRuntimeIntent>                  runtimeIntents;
-    std::optional<CharacterCore>                   persistenceCharacter;
-    std::optional<std::uint32_t>                   playTimeLastUpdateSeconds;
-    CharacterRepositoryError                       characterError = CharacterRepositoryError::None;
-    db::DbStatus                                   dbStatus;
-    std::uint32_t                                  zoneId                                    = 0;
-    std::uint32_t                                  languageCode                              = 0;
-    std::uint64_t                                  positionPersistenceRegistrationGeneration = 0;
-    std::uint64_t                                  persistenceWorldRegistrationGeneration    = 0U;
-    std::optional<TonicStatusValidationSnapshot>   tonicStatusValidationSnapshot;
-    bool                                           preserveCraftingFacilitySupport = false;
-    bool                                           preserveWellFed                 = false;
+    // Delivered only when error is set. A failed plan drops clientSends.
+    std::vector<protocol::SubPacket>             failureSends;
+    std::vector<bahamut::ipc::AnyMessage>        backendSends;
+    std::vector<MapRuntimeIntent>                runtimeIntents;
+    std::optional<CharacterCore>                 persistenceCharacter;
+    std::optional<std::uint32_t>                 playTimeLastUpdateSeconds;
+    CharacterRepositoryError                     characterError = CharacterRepositoryError::None;
+    db::DbStatus                                 dbStatus;
+    std::uint32_t                                zoneId                                    = 0;
+    std::uint32_t                                languageCode                              = 0;
+    std::uint64_t                                positionPersistenceRegistrationGeneration = 0;
+    std::uint64_t                                persistenceWorldRegistrationGeneration    = 0U;
+    std::optional<TonicStatusValidationSnapshot> tonicStatusValidationSnapshot;
+    bool                                         preserveCraftingFacilitySupport = false;
+    bool                                         preserveWellFed                 = false;
 
     [[nodiscard]] bool Succeeded() const;
 };

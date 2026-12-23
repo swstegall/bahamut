@@ -21,6 +21,7 @@ std::optional<SubPacket> BuildGMTicketPacket(
     std::string_view bodyText,
     std::uint32_t    timestamp)
 {
+    // The client copies both fields whole, so each keeps a NUL inside its width.
     ByteWriter payload(kGmTicketPayloadSize);
     if (!WriteAsciiLimited(payload, Utf8Truncated(titleText, kGmTicketTitleSize - 1), kGmTicketTitleSize))
     {
@@ -35,7 +36,7 @@ std::optional<SubPacket> BuildGMTicketPacket(
         }
     }
 
-    if (!WriteAsciiLimited(payload, bodyText, kGmTicketBodySize))
+    if (!WriteAsciiLimited(payload, Utf8Truncated(bodyText, kGmTicketBodySize - 1), kGmTicketBodySize))
     {
         return std::nullopt;
     }

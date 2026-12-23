@@ -442,7 +442,7 @@ EventRuntimeResult MapRuntimeSocial::EndGMTicket(
     }
 
     std::optional<protocol::SubPacket> packet =
-        protocol::map::BuildEndGMTicketPacket(actorId);
+        protocol::map::BuildEndGMTicketPacket(actorId, true);
     runtime_detail::AppendEventPacket(result, std::move(packet));
     return result;
 }

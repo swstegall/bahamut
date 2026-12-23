@@ -15,10 +15,11 @@ using support::PadPayload;
 
 std::optional<SubPacket> BuildEndGMTicketPacket(
     std::uint32_t sourceActorId,
+    bool          wasClosed,
     std::uint32_t timestamp)
 {
     ByteWriter payload(kEndGmTicketPayloadSize);
-    if (!payload.WriteUInt8(1))
+    if (!payload.WriteUInt8(wasClosed ? 1 : 0))
     {
         return std::nullopt;
     }

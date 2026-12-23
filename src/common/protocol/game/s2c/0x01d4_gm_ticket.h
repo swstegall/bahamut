@@ -10,7 +10,7 @@
 namespace bahamut::protocol::map
 {
 
-inline constexpr std::size_t kGmTicketPayloadSize = 0x298;
+inline constexpr std::size_t kGmTicketPayloadSize = 0x880;
 inline constexpr std::size_t kGmTicketTitleSize   = 0x80;
 inline constexpr std::size_t kGmTicketBodyOffset  = 0x80;
 inline constexpr std::size_t kGmTicketBodySize =
