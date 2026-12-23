@@ -935,7 +935,10 @@ TEST_CASE("Group runtime delivers a support desk failure reply with its error", 
         static_cast<std::uint16_t>(bahamut::protocol::MapClientOpcode::EndGMTicketRequest), 0x100, {});
     BAHAMUT_REQUIRE(request.has_value(), "support desk failure request should build");
 
-    const bahamut::map::MapRuntimeResult result = runtime.ProcessClientSubPacket(*request);
+    const auto bytes = MakeStream({ *request });
+    BAHAMUT_REQUIRE(bytes.has_value(), "support desk failure stream should build");
+
+    const bahamut::map::MapRuntimeResult result = runtime.ProcessClientPacketStream(*bytes);
 
     BAHAMUT_REQUIRE(result.packetError == bahamut::map::MapPacketProcessorError::MissingCharacter, "runtime should still report the failure");
     BAHAMUT_REQUIRE(result.clientSends.size() == 1, "runtime should deliver the failure reply");
