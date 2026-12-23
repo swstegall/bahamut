@@ -242,7 +242,22 @@ const std::array<std::pair<bahamut::protocol::MapClientOpcode, SupportDeskHandle
                                                                                                              { bahamut::protocol::MapClientOpcode::GMTicketRequest, &bahamut::map::MapSessionContainer::ApplyGMTicketRequest },
                                                                                                              { bahamut::protocol::MapClientOpcode::EndGMTicketRequest, &bahamut::map::MapSessionContainer::ApplyEndGMTicketRequest } } };
 
-TEST_CASE("Support ticket repository failures send no acknowledgement", "[map][support-ticket-save]")
+void RequireCloseFailureReply(
+    const bahamut::map::MapSessionPlan& plan,
+    bahamut::protocol::MapClientOpcode  opcode)
+{
+    CHECK(plan.clientSends.empty());
+    if (opcode != bahamut::protocol::MapClientOpcode::EndGMTicketRequest)
+    {
+        CHECK(plan.failureSends.empty());
+        return;
+    }
+    REQUIRE(plan.failureSends.size() == 1);
+    CHECK(plan.failureSends.front().GameOpcode() == static_cast<std::uint16_t>(bahamut::protocol::MapServerOpcode::EndGMTicket));
+    CHECK(plan.failureSends.front().payload.front() == 0);
+}
+
+TEST_CASE("Support ticket repository failures acknowledge only a failed close", "[map][support-ticket-save]")
 {
     auto                              character = bahamut::test::TestChar::Create(MakeSupportDeskCharacter("SupportDeskFailure"));
     const auto                        id        = character.CharacterId();
@@ -257,7 +272,7 @@ TEST_CASE("Support ticket repository failures send no acknowledgement", "[map][s
         const auto failed  = (registry.*handler)(request);
         CHECK(failed.error == bahamut::map::MapSessionError::SupportDeskSaveFailed);
         CHECK(failed.dbStatus.error == bahamut::db::DbError::QueryFailed);
-        CHECK(failed.clientSends.empty());
+        RequireCloseFailureReply(failed, opcode);
         REQUIRE(fake.db.calls.size() == callCount + 1);
         const auto& call = fake.db.calls.back();
         CHECK(call.query == (opcode == bahamut::protocol::MapClientOpcode::EndGMTicketRequest ? kCloseTicketsSql : kLoadOpenTicketSql));
@@ -290,7 +305,7 @@ TEST_CASE("Support ticket handlers reject a missing owner", "[map][support-ticke
     {
         const auto plan = (registry.*handler)(MakeSupportDeskRequest(opcode, id));
         CHECK(plan.error == bahamut::map::MapSessionError::MissingCharacter);
-        CHECK(plan.clientSends.empty());
+        RequireCloseFailureReply(plan, opcode);
     }
     CHECK(fake.db.calls.empty());
 }

@@ -3517,7 +3517,9 @@ TEST_CASE("GM support ticket rejects repository failure", "[map][map-session]")
     BAHAMUT_REQUIRE(!plan.Succeeded(), "failing repository GM support ticket should fail");
     BAHAMUT_REQUIRE(plan.error == bahamut::map::MapSessionError::SupportDeskSaveFailed, "failing repository GM support ticket should report save failure");
     BAHAMUT_REQUIRE(plan.dbStatus.error == bahamut::db::DbError::QueryFailed, "failing repository GM support ticket should preserve db status");
-    BAHAMUT_REQUIRE(plan.clientSends.empty(), "failing repository GM support ticket should not send response");
+    BAHAMUT_REQUIRE((plan.clientSends.empty() && plan.failureSends.size() == 1), "failing repository GM support ticket should send one failure response");
+    BAHAMUT_REQUIRE(HasOpcode(plan.failureSends[0], bahamut::protocol::MapServerOpcode::GMTicketSentResponse), "failing repository GM support ticket should answer with GMTicketSentResponse");
+    BAHAMUT_REQUIRE(plan.failureSends[0].payload[0] == 0, "failing repository GM support ticket should write false flag");
     BAHAMUT_REQUIRE(ticketCallCount == 1, "failing repository GM support ticket should try to save once");
     BAHAMUT_REQUIRE((session != nullptr && session->gmSupportTicketCount == 0), "failing repository GM support ticket should not count request");
 }
@@ -3545,7 +3547,9 @@ TEST_CASE("GM support ticket rejects missing character for persistence", "[map][
 
     BAHAMUT_REQUIRE(!plan.Succeeded(), "missing-character persistent GM support ticket should fail");
     BAHAMUT_REQUIRE(plan.error == bahamut::map::MapSessionError::MissingCharacter, "missing-character persistent GM support ticket should report missing character");
-    BAHAMUT_REQUIRE(plan.clientSends.empty(), "missing-character persistent GM support ticket should not send response");
+    BAHAMUT_REQUIRE((plan.clientSends.empty() && plan.failureSends.size() == 1), "missing-character persistent GM support ticket should send one failure response");
+    BAHAMUT_REQUIRE(HasOpcode(plan.failureSends[0], bahamut::protocol::MapServerOpcode::GMTicketSentResponse), "missing-character persistent GM support ticket should answer with GMTicketSentResponse");
+    BAHAMUT_REQUIRE(plan.failureSends[0].payload[0] == 0, "missing-character persistent GM support ticket should write false flag");
     BAHAMUT_REQUIRE(characterInterface.db.callsMatching(bahamut::map::kSaveSupportDeskTicketSql).empty(), "missing-character persistent GM support ticket should not save");
 }
 

@@ -920,6 +920,14 @@ struct OpenSupportTicketResult
     return { {}, std::move(ticket) };
 }
 
+void addFailureSend(MapSessionPlan& plan, std::optional<protocol::SubPacket> packet)
+{
+    if (packet.has_value())
+    {
+        plan.failureSends.push_back(std::move(*packet));
+    }
+}
+
 } // namespace
 
 MapSessionPlan MapSessionContainer::ApplyStartGMTicketRequest(const protocol::SubPacket& subPacket)
@@ -1096,6 +1104,7 @@ MapSessionPlan MapSessionContainer::ApplyGMSupportTicket(
         {
             MapSessionPlan plan;
             plan.error = MapSessionError::MissingCharacter;
+            addFailureSend(plan, protocol::map::BuildGMTicketSentResponsePacket(sessionId, false));
             return plan;
         }
 
@@ -1111,6 +1120,7 @@ MapSessionPlan MapSessionContainer::ApplyGMSupportTicket(
             MapSessionPlan plan;
             plan.error    = MapSessionError::SupportDeskSaveFailed;
             plan.dbStatus = saveResult.dbStatus;
+            addFailureSend(plan, protocol::map::BuildGMTicketSentResponsePacket(sessionId, false));
             return plan;
         }
     }
@@ -1152,11 +1162,12 @@ MapSessionPlan MapSessionContainer::ApplyEndGMTicketRequest(const protocol::SubP
     {
         MapSessionPlan plan;
         plan.error = MapSessionError::MissingCharacter;
+        addFailureSend(plan, protocol::map::BuildEndGMTicketPacket(sessionId, false));
         return plan;
     }
 
     std::optional<protocol::SubPacket> response =
-        protocol::map::BuildEndGMTicketPacket(sessionId);
+        protocol::map::BuildEndGMTicketPacket(sessionId, true);
     if (!response.has_value())
     {
         MapSessionPlan plan;
@@ -1173,6 +1184,7 @@ MapSessionPlan MapSessionContainer::ApplyEndGMTicketRequest(const protocol::SubP
         MapSessionPlan plan;
         plan.error    = MapSessionError::SupportDeskSaveFailed;
         plan.dbStatus = { db::DbError::QueryFailed, "close support tickets failed" };
+        addFailureSend(plan, protocol::map::BuildEndGMTicketPacket(sessionId, false));
         return plan;
     }
 

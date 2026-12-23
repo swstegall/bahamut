@@ -19,8 +19,8 @@ listed in the [opcode reference](../protocol/opcodes.md).
 | `GMTicketIssuesRequest` `0x01D2` | `IssueListResponse` `0x01D2` | Five fixed issue names |
 | `StartGMTicketRequest` `0x01D3` | `StartGMTicket` `0x01D3` | Flag 1 when the player has an open ticket, else 0 |
 | `GMTicketRequest` `0x01D4` | `GMTicket` `0x01D4` | Title and body of the newest open ticket |
-| `GMSupportTicket` `0x01D5` | `GMTicketSentResponse` `0x01D5` | Saves a ticket, then flag 1 |
-| `EndGMTicketRequest` `0x01D6` | `EndGMTicket` `0x01D6` | Closes the player's open tickets, then 1 |
+| `GMSupportTicket` `0x01D5` | `GMTicketSentResponse` `0x01D5` | Saves a ticket, then flag 1, or flag 0 when it is not saved |
+| `EndGMTicketRequest` `0x01D6` | `EndGMTicket` `0x01D6` | Closes the player's open tickets, then 1, or 0 when they are not closed |
 
 ## FAQ and issue lists
 
@@ -51,8 +51,9 @@ in packet tests, the reply is the same and no row is written.
 
 The request carries up to 128 bytes of title and 2048 bytes of body. Only the
 first 8 bytes of the request are required, and a shorter title or body reads as
-what arrived. `GMTicket` holds 128 bytes of title and 536 of body, so a longer
-saved body is shown cut at 536 bytes.
+what arrived. `GMTicket` is `0x880` bytes, a `0x80` byte title and a `0x800`
+byte body. The client copies both whole, so each is NUL terminated, cut on a
+UTF-8 boundary and zero filled. A saved body over 2047 bytes is shown cut.
 
 These choices are calibration, not retail evidence. A player with several open
 tickets is shown the newest. A player with no open ticket receives empty text.
@@ -62,8 +63,12 @@ tickets.
 ## Failures
 
 A request that does not parse, a session that does not exist, and a reply that
-cannot be built each end the request with no reply. So does a ticket request
-from a session with no loaded character, apart from a filing with saving off.
-A failed read or write of
-`supportdesk_tickets` reports `support-desk-save-failed` and also sends no
-reply. A failed save does not record the ticket on the session.
+cannot be built each end the request with no reply.
+
+A filing that cannot be saved, including one from a session with no loaded
+character while saving is on, answers `GMTicketSentResponse` with flag 0. A
+close that fails or has no loaded character answers `EndGMTicket` with 0. A
+failed read of `supportdesk_tickets`, or a ticket status or text request with no
+loaded character, sends no reply. A failed read or write reports
+`support-desk-save-failed`. A failed save does not record the ticket on the
+session.

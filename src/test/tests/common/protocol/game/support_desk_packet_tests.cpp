@@ -471,7 +471,7 @@ TEST_CASE("GM ticket packet builds its shape", "[common][support-desk-packet]")
 
     BAHAMUT_REQUIRE(HasOpcode(*packet, bahamut::protocol::MapServerOpcode::GMTicket), "GM ticket packet should preserve opcode");
     BAHAMUT_REQUIRE((packet->gameMessage.has_value() && packet->gameMessage->timestamp == 0x11223344), "GM ticket packet should preserve timestamp");
-    BAHAMUT_REQUIRE(packet->header.subpacketSize == 0x2B8, "GM ticket packet should preserve subpacket size");
+    BAHAMUT_REQUIRE(packet->header.subpacketSize == 0x8A0, "GM ticket packet should preserve subpacket size");
     BAHAMUT_REQUIRE(packet->payload.size() == bahamut::protocol::map::kGmTicketPayloadSize, "GM ticket packet should use payload size");
     BAHAMUT_REQUIRE(packet->payload[0] == 'T', "GM ticket packet should write title at offset 0");
     BAHAMUT_REQUIRE(packet->payload[title.size()] == 0, "GM ticket packet should zero-pad title slot");
@@ -495,6 +495,25 @@ TEST_CASE("Support desk text rows stay terminated valid UTF-8", "[common][suppor
         BAHAMUT_REQUIRE(((*payload)[125] == 't' && (*payload)[126] == 0 && (*payload)[127] == 0),
                         "the row should drop the whole character and end in NUL");
     }
+}
+
+TEST_CASE("GM ticket body is cut on a UTF-8 boundary before its NUL", "[common][support-desk-packet]")
+{
+    constexpr std::size_t kBodyText = bahamut::protocol::map::kGmTicketBodySize - 1;
+    // The two-byte character straddles the last byte before the NUL.
+    const std::string body = std::string(kBodyText - 1, 'b') + "\xC3\xA9" + "tail";
+
+    const auto ticket = bahamut::protocol::map::BuildGMTicketPacket(0x100, "title", body, 1);
+    const auto full   = bahamut::protocol::map::BuildGMTicketPacket(0x100, "title", std::string(kBodyText + 1, 'b'), 1);
+    BAHAMUT_REQUIRE((ticket.has_value() && full.has_value()), "long GM ticket bodies should build");
+    BAHAMUT_REQUIRE((ticket->payload.size() == 0x880 && full->payload.size() == 0x880), "GM ticket payload should be 0x880 bytes");
+
+    const std::size_t offset = bahamut::protocol::map::kGmTicketBodyOffset;
+    BAHAMUT_REQUIRE(ticket->payload[offset + kBodyText - 2] == 'b', "the body should keep the text before the split character");
+    BAHAMUT_REQUIRE((ticket->payload[offset + kBodyText - 1] == 0 && ticket->payload.back() == 0),
+                    "the body should drop the whole character and zero the rest");
+    BAHAMUT_REQUIRE((full->payload[offset + kBodyText - 1] == 'b' && full->payload.back() == 0),
+                    "a full body should keep its last byte for the NUL");
 }
 
 TEST_CASE("GM support ticket packet parses its fields", "[common][support-desk-packet]")
@@ -628,7 +647,7 @@ TEST_CASE("End GM ticket request packet rejects the wrong opcode", "[common][sup
 TEST_CASE("End GM ticket packet builds its shape", "[common][support-desk-packet]")
 {
     std::optional<bahamut::protocol::SubPacket> packet =
-        bahamut::protocol::map::BuildEndGMTicketPacket(0x100, 0x11223344);
+        bahamut::protocol::map::BuildEndGMTicketPacket(0x100, true, 0x11223344);
 
     BAHAMUT_REQUIRE(packet.has_value(), "end GM ticket packet should build");
 
@@ -638,6 +657,9 @@ TEST_CASE("End GM ticket packet builds its shape", "[common][support-desk-packet
     BAHAMUT_REQUIRE(packet->payload.size() == bahamut::protocol::map::kEndGmTicketPayloadSize, "end GM ticket packet should use payload size");
     BAHAMUT_REQUIRE(packet->payload[0] == 1, "end GM ticket packet should write true flag");
     BAHAMUT_REQUIRE(packet->payload.back() == 0, "end GM ticket packet should zero trailing bytes");
+
+    const auto failed = bahamut::protocol::map::BuildEndGMTicketPacket(0x100, false);
+    BAHAMUT_REQUIRE((failed.has_value() && failed->payload[0] == 0), "end GM ticket packet should write false flag");
 }
 
 } // namespace
