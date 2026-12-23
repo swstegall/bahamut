@@ -395,10 +395,6 @@ struct CharacterAnimaRecovery
     std::uint32_t recoveryTime,
     std::uint32_t nowSeconds) noexcept;
 
-[[nodiscard]] std::uint32_t RemainingCharacterTimer(
-    std::uint32_t deadline,
-    std::uint32_t nowSeconds) noexcept;
-
 struct CharacterHotbarEntry
 {
     std::uint16_t hotbarSlot = 0;

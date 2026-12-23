@@ -416,7 +416,7 @@ TEST_CASE("Initial self spawn builds the script bind packet", "[map][player-spaw
     BAHAMUT_REQUIRE(PayloadMatchesBytes(actorInstantiate, cursor, expectedSelfFlags), "initial self player script bind should encode self-player flags");
     BAHAMUT_REQUIRE(PayloadMatchesBytes(actorInstantiate, timerStart, expectedFirstTimer), "initial self player script bind should encode timer values big endian");
     BAHAMUT_REQUIRE(actorInstantiate.payload[returnTimerOffset] == 0x00, "initial self player script bind should encode return timer type");
-    BAHAMUT_REQUIRE((projectedReturnTimer.has_value() && *projectedReturnTimer <= 900 && *projectedReturnTimer >= 899), "initial self player script bind should project remaining return timer seconds");
+    BAHAMUT_REQUIRE((projectedReturnTimer.has_value() && *projectedReturnTimer == nowSeconds + 900), "initial self player script bind should send the return timer as a server time");
     BAHAMUT_REQUIRE(actorInstantiate.payload[luaEndOffset - 1] == 0x03, "initial self player script bind should write final true flag");
     BAHAMUT_REQUIRE(actorInstantiate.payload[luaEndOffset] == bahamut::protocol::game::support::LUA_PARAM_END, "initial self player script bind should terminate Lua params");
     BAHAMUT_REQUIRE(actorInstantiate.payload[luaEndOffset + 1] == 0, "initial self player script bind should zero payload after params");

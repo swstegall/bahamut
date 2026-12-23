@@ -26,6 +26,9 @@ inline constexpr std::size_t kEventFixedStringFieldSize          = 0x20;
 inline constexpr std::size_t kRunEventFunctionEventNameOffset    = 0x09;
 inline constexpr std::size_t kRunEventFunctionFunctionNameOffset = 0x29;
 inline constexpr std::size_t kRunEventFunctionLuaParamsOffset    = 0x49;
+// xivl-decomp:docs/net/tagged-parameter-stream.md, 0x0130: the client keeps
+// 0x40 stream bytes, so only END may fall past them.
+inline constexpr std::size_t kRunEventFunctionLuaRecordsMaxBytes = 0x40;
 
 [[nodiscard]] bool WriteLuaParamsAt(
     std::vector<std::uint8_t>&    payload,
@@ -35,7 +38,7 @@ inline constexpr std::size_t kRunEventFunctionLuaParamsOffset    = 0x49;
     const bool hasTerminator =
         !encodedLuaParams.empty() && encodedLuaParams.back() == support::LUA_PARAM_END;
     const std::size_t requiredSize = encodedLuaParams.size() + (hasTerminator ? 0 : 1);
-    if (!CanWriteAt(payload, offset, requiredSize))
+    if (requiredSize - 1 > kRunEventFunctionLuaRecordsMaxBytes || !CanWriteAt(payload, offset, requiredSize))
     {
         return false;
     }

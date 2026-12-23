@@ -596,6 +596,27 @@ TEST_CASE("End event packet builds its shape", "[common][event-packet]")
     BAHAMUT_REQUIRE(PayloadMatchesString(*packet, 0x09, "warpInn"), "end event should write event name");
 }
 
+TEST_CASE("Run event function packet refuses a stream the client would cut", "[common][event-packet]")
+{
+    // Booleans are one byte each, so the vector size is the record byte count.
+    std::vector<std::uint8_t> fits(0x40, 0x04);
+    std::vector<std::uint8_t> overflows(0x41, 0x04);
+
+    const auto build = [](const std::vector<std::uint8_t>& luaParams)
+    {
+        return bahamut::protocol::map::BuildRunEventFunctionPacket(
+            0x200, 0x300, "warpInn", 2, "playScene", luaParams);
+    };
+
+    BAHAMUT_REQUIRE(build(fits).has_value(), "0x40 record bytes should build with END past them");
+    BAHAMUT_REQUIRE(!build(overflows).has_value(), "0x41 record bytes should be refused");
+
+    fits.push_back(bahamut::protocol::game::support::LUA_PARAM_END);
+    overflows.push_back(bahamut::protocol::game::support::LUA_PARAM_END);
+    BAHAMUT_REQUIRE(build(fits).has_value(), "a terminated 0x40-byte record run should build");
+    BAHAMUT_REQUIRE(!build(overflows).has_value(), "a terminated 0x41-byte record run should be refused");
+}
+
 TEST_CASE("Outbound event packets reject overflow", "[common][event-packet]")
 {
     const std::string               longEventName(32, 'a');

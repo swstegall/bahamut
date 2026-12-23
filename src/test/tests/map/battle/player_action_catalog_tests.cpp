@@ -184,7 +184,7 @@ constexpr std::array<ExpectedAction, 146> kExpectedActions = { {
     { 27306U, "sleep", THM, Magic, HostileAlive, false, false, 0U, 0U, 0U, 228001U, "actions/spells/sleep" },
     { 27307U, "sanguine_rite", THM, Magic, Self, true, true, 0U, 0U, 0U, 223234U, "actions/spells/sanguine_rite" },
     { 27308U, "blizzard", THM, Magic, HostileAlive, false, false, 0U, 0U, 0U, 228021U, "actions/spells/blizzard" },
-    { 27309U, "blizzara", THM, Magic, HostileAlive, false, false, 1U, 8U, 0U, 228011U, "actions/spells/blizzara" },
+    { 27309U, "blizzara", THM, Magic, Self, false, false, 1U, 8U, 1U, 228011U, "actions/spells/blizzara" },
     { 27310U, "fire", THM, Magic, HostileAlive, false, false, 1U, 5U, 0U, 0U, "actions/spells/fire" },
     { 27311U, "fira", THM, Magic, HostileAlive, false, false, 1U, 8U, 0U, 0U, "actions/spells/fira" },
     { 27312U, "firaga", THM, Magic, HostileAlive, false, false, 1U, 8U, 0U, 0U, "actions/spells/firaga" },
@@ -206,7 +206,7 @@ constexpr std::array<ExpectedAction, 146> kExpectedActions = { {
     { 27348U, "curaga", CNJ, Magic, FriendlyAlive, true, true, 1U, 20U, 0U, 0U, "actions/spells/curaga" },
     { 27349U, "raise", CNJ, Magic, FriendlyKO, false, false, 0U, 0U, 0U, 0U, "actions/spells/raise" },
     { 27350U, "stoneskin", CNJ, Magic, FriendlyAlive, true, true, 0U, 0U, 0U, 223133U, "actions/spells/stoneskin" },
-    { 27351U, "protect", CNJ, Magic, FriendlyAlive, true, false, 1U, 20U, 0U, 223129U, "actions/spells/protect" },
+    { 27351U, "protect", CNJ, Magic, FriendlyAlive, true, true, 1U, 20U, 0U, 223129U, "actions/spells/protect" },
     { 27352U, "repose", CNJ, Magic, HostileAlive, false, false, 0U, 0U, 0U, 228001U, "actions/spells/repose" },
     { 27353U, "aero", CNJ, Magic, HostileAlive, false, false, 0U, 0U, 0U, 223235U, "actions/spells/aero" },
     { 27354U, "aerora", CNJ, Magic, HostileAlive, false, false, 1U, 8U, 0U, 0U, "actions/spells/aerora" },
@@ -366,9 +366,9 @@ TEST_CASE("Player action catalog targets every player action as authored", "[map
 TEST_CASE("Songs and party heals keep to the party", "[map][battle][player-action-catalog]")
 {
     const auto loaded = LoadPlayerActions();
-    // Swiftsong, Battle Voice, the three songs, Benediction and Curaga: a
+    // Swiftsong, Battle Voice, the three songs, Benediction, Curaga and Protect: a
     // friendly circle that skips players outside the caster's party.
-    for (const std::uint32_t id : { 27226U, 27227U, 27237U, 27238U, 27239U, 27345U, 27348U })
+    for (const std::uint32_t id : { 27226U, 27227U, 27237U, 27238U, 27239U, 27345U, 27348U, 27351U })
     {
         CAPTURE(id);
         const auto found = loaded.find(id);
@@ -378,13 +378,8 @@ TEST_CASE("Songs and party heals keep to the party", "[map][battle][player-actio
         CHECK(spec.aoeType == 1U);
         CHECK((spec.validTarget & bahamut::map::kValidTargetPartyOnly) != 0U);
     }
-    // Protect reaches any friendly player in its circle.
-    const auto protect = loaded.find(27351U);
-    REQUIRE(protect != loaded.end());
-    CHECK(bahamut::map::IsFriendlyAoe(protect->second.spec));
-    CHECK((protect->second.spec.validTarget & bahamut::map::kValidTargetPartyOnly) == 0U);
-    // Flare and Holy center on the caster but strike enemies.
-    for (const std::uint32_t id : { 27318U, 27359U })
+    // Blizzara, Flare and Holy center on the caster but strike enemies.
+    for (const std::uint32_t id : { 27309U, 27318U, 27359U })
     {
         CAPTURE(id);
         const auto found = loaded.find(id);

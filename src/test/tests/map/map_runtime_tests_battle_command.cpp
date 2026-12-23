@@ -26,6 +26,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -3447,6 +3448,63 @@ TEST_CASE("Hotbar commandDefault still routes a registered static actor", "[map]
     BAHAMUT_REQUIRE((session != nullptr && session->activeBattleCommand.CurrentState() == bahamut::map::BattleCommandState::Idle), "a non-seeded command-band press must not enter the battle-command state machine");
 }
 
+TEST_CASE("A recast refusal sends the recast text", "[map][recast][map-runtime-battle-command]")
+{
+    PrimedMapRuntime          primed(MakeCharacter());
+    bahamut::map::MapRuntime& runtime = primed.runtime;
+
+    bahamut::map::MobState& mob = runtime.Mobs().GetOrCreate(0x500U);
+    mob.actorId                 = 0x500U;
+    mob.zoneId                  = 23001U;
+    mob.isHostile               = true;
+    mob.hp = mob.hpMax = 1000U;
+    REQUIRE(runtime.BattleCommands().Register(kThunderCommandId, MakeThunderSpec()));
+
+    bahamut::map::MapSession* caster = runtime.Sessions().GetSession(0x100);
+    caster->character->actorState    = bahamut::protocol::map::kSetActorStateActive;
+    caster->character->parameters.hp = caster->character->parameters.hpMax = 100U;
+    caster->character->parameters.mp = caster->character->parameters.mpMax = 200U;
+    caster->currentTarget                                                  = 0x500U;
+    caster->battleCommandReadyAt[kThunderCommandId]                        = std::numeric_limits<std::uint64_t>::max();
+
+    const auto press = BuildEventStartPacket(0x100, 0x100, bahamut::map::kStaticActorIdBase | kThunderCommandId, 0, 0, 0, "commandDefault", { 0x0F });
+    REQUIRE(press.has_value());
+    const auto result = ProcessClientPacket(runtime, *press);
+    CHECK(std::any_of(result.clientSends.begin(), result.clientSends.end(), [](const auto& packet)
+                      {
+                          return HasOpcode(packet, bahamut::protocol::MapServerOpcode::CommandResultX01) &&
+                                 ReadUInt16At(packet.payload, bahamut::protocol::map::kCommandResultX01TextIdOffset) == 32544U;
+                      }));
+}
+
+TEST_CASE("A spell with zero catalog recast is ready again at once", "[map][recast][map-runtime-battle-command]")
+{
+    PrimedMapRuntime<FakeMapLuaRuntime> primed(MakeCharacter());
+    bahamut::map::MapRuntime&           runtime = primed.runtime;
+
+    bahamut::map::MobState& mob = runtime.Mobs().GetOrCreate(0x500U);
+    mob.actorId                 = 0x500U;
+    mob.zoneId                  = 23001U;
+    mob.isHostile               = true;
+    mob.hp = mob.hpMax = 1000U;
+    auto spec          = MakeThunderSpec();
+    spec.recastSeconds = 0U;
+    REQUIRE(runtime.BattleCommands().Register(kThunderCommandId, spec));
+
+    bahamut::map::MapSession* caster = runtime.Sessions().GetSession(0x100);
+    caster->character->actorState    = bahamut::protocol::map::kSetActorStateActive;
+    caster->character->parameters.hp = caster->character->parameters.hpMax = 100U;
+    caster->character->parameters.mp = caster->character->parameters.mpMax = 200U;
+
+    REQUIRE(runtime.CastBattleCommand(0x100, kThunderCommandId, 0x500U, 1000U).Succeeded());
+    REQUIRE(runtime.TickBattleCommandsAt(0x100, 10000U).Succeeded());
+    REQUIRE(caster->battleCommandReadyAt.contains(kThunderCommandId));
+    CHECK(caster->battleCommandReadyAt.at(kThunderCommandId) <=
+          static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                         std::chrono::system_clock::now().time_since_epoch())
+                                         .count()));
+}
+
 TEST_CASE("Battle command recast is per command", "[map][map-runtime-battle-command]")
 {
     PrimedMapRuntime          primed(MakeCharacter());
@@ -3486,7 +3544,7 @@ TEST_CASE("Battle command recast is per command", "[map][map-runtime-battle-comm
     bahamut::map::MapCastBattleCommandResult accepted =
         runtime.CastBattleCommand(0x100, kCommandB, targetActorId, 1000U);
 
-    BAHAMUT_REQUIRE(refused.error == bahamut::map::MapCastBattleCommandError::CommandSlotBusy, "a command inside its own recast must refuse");
+    BAHAMUT_REQUIRE(refused.error == bahamut::map::MapCastBattleCommandError::RecastNotReady, "a command inside its own recast must refuse");
     BAHAMUT_REQUIRE(accepted.Succeeded(), "a different command must cast while the first cools down");
 }
 
@@ -6774,7 +6832,7 @@ struct ComboChainFixture
 };
 
 void RequireComboProperties(
-    const std::vector<bahamut::protocol::SubPacket>& sends, const std::uint32_t first, const std::uint32_t second)
+    const std::vector<bahamut::protocol::SubPacket>& sends, const std::uint32_t first, const std::uint32_t second, const bool discounted = true)
 {
     INFO("exact playerWork/combo payload: " << first << ", " << second);
     // Three length-4 values, then single-target marker 0x92 and the 16-byte group.
@@ -6786,7 +6844,7 @@ void RequireComboProperties(
         expected.push_back(static_cast<std::uint8_t>(byte));
     }
     expected.resize(0x88U, 0U);
-    const std::array<std::uint32_t, 3> values{ first != 0U || second != 0U ? 0x3f800000U : 0U, first, second };
+    const std::array<std::uint32_t, 3> values{ discounted && (first != 0U || second != 0U) ? 0x3f800000U : 0U, first, second };
     for (std::size_t index = 0; index < values.size(); ++index)
     {
         for (unsigned byte = 0; byte < 4U; ++byte)
@@ -6860,6 +6918,13 @@ TEST_CASE("Combo properties follow registry links and clear at a zero step finis
     REQUIRE_FALSE(fixture.ChainOpen());
     INFO("a zero-step finisher after step one confirms visual step two");
     REQUIRE(ComboHitBits(finished.clientSends, kChainThirdId) == std::vector<std::uint32_t>{ 2U << 15U });
+}
+
+TEST_CASE("A spell follow-up publishes no combo cost discount", "[map][battle][combo][map-runtime-battle-command]")
+{
+    ComboChainFixture fixture;
+    fixture.Register(kChainSecondId, bahamut::map::BattleCommandType::Magic, 2U, 0U);
+    RequireComboProperties(fixture.Use(kChainFirstId).clientSends, kChainSecondId, 0U, false);
 }
 
 TEST_CASE("Combo properties clear when the status expires or a chain breaks", "[map][battle][combo][map-runtime-battle-command]")
@@ -8654,7 +8719,7 @@ TEST_CASE("Real Light Shot recast uses the fractional bow delay", "[map][battle]
     CHECK(recastPackets == 1U);
     CHECK(player->character->itemPackages[0].items[1].quantity == 16U);
     player->activeBattleCommand.Cancel(ready - 1U);
-    CHECK(runtime.CastBattleCommand(0x100U, 27259U, 0x200U, ready - 1U).error == MapCastBattleCommandError::CommandSlotBusy);
+    CHECK(runtime.CastBattleCommand(0x100U, 27259U, 0x200U, ready - 1U).error == MapCastBattleCommandError::RecastNotReady);
     CHECK(runtime.CastBattleCommand(0x100U, 27259U, 0x200U, ready).Succeeded());
 }
 
@@ -8670,7 +8735,7 @@ TEST_CASE("Real script recasts reach native admission and the hotbar", "[map][ba
         bool          zeroCatalogRecast = false;
     };
 
-    for (const Recast row : { Recast{ 27102U, 0U, 60U }, Recast{ 27102U, 27122U, 45U }, Recast{ 27182U, 27202U, 45U }, Recast{ 27303U, 27322U, 60U }, Recast{ 27102U, 27122U, 30U, true } })
+    for (const Recast row : { Recast{ 27102U, 0U, 60U }, Recast{ 27102U, 27122U, 45U }, Recast{ 27182U, 27202U, 45U }, Recast{ 27303U, 27322U, 60U }, Recast{ 27102U, 27122U, 0U, true } })
     {
         CAPTURE(row.command, row.trait, row.zeroCatalogRecast);
         auto seed = bahamut::test::map_lua_runtime::MakeSession();
@@ -8731,7 +8796,7 @@ TEST_CASE("Real script recasts reach native admission and the hotbar", "[map][ba
         CHECK(recastPackets == 1U);
         player->activeBattleCommand.Cancel(ready - 1U);
         CHECK(runtime.CastBattleCommand(player->sessionId, row.command, target, ready - 1U).error ==
-              MapCastBattleCommandError::CommandSlotBusy);
+              MapCastBattleCommandError::RecastNotReady);
         CHECK(runtime.CastBattleCommand(player->sessionId, row.command, target, ready).Succeeded());
     }
 }
@@ -8743,11 +8808,11 @@ TEST_CASE("Real Fists of Wind recasts weaponskills at eighty percent", "[map][ba
     SECTION("catalog recast is reduced")
     {
     }
-    SECTION("zero catalog recast retains the native fallback")
+    SECTION("zero catalog recast starts no cooldown")
     {
         baseSeconds = 0U;
     }
-    const std::uint32_t expectedSeconds = baseSeconds == 0U ? 10U : 8U;
+    const std::uint32_t expectedSeconds = baseSeconds == 0U ? 0U : 8U;
     auto                seed            = bahamut::test::map_lua_runtime::MakeSession();
     seed.character->statusEffects.clear();
     bahamut::tests::harness::ScopedCharacterInterfaceDatabase dbInterface(*seed.character);

@@ -168,12 +168,12 @@ groups:
       - { name: "OUTMANEUVER", value: 223060 }
       - { name: "PROVOKED", value: 223061 }
       - { name: "SENTINEL", value: 223062, enmity_scale: 1.2, enmity_damage_only: true, damage_taken: { phase: before, order: 40 }, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_HIT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "COVER", value: 223063, damage_taken: { phase: after, order: 30 }, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_DAMAGE_TAKEN], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "COVER", value: 223063, damage_taken: { phase: after, order: 30 }, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_DAMAGE_TAKEN], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "RAMPART", value: 223064, script: modifier, replace_hooks: true, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "STILL_PRECISION", value: 223065 }
       - { name: "CADENCE", value: 223066 }
       - { name: "DISCERNING_EYE", value: 223067 }
-      - { name: "TEMPERED_WILL", value: 223068, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "TEMPERED_WILL", value: 223068, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "OBSESS", value: 223069 }
       - { name: "AMBIDEXTERITY", value: 223070 }
       - { name: "BATTLE_CALM", value: 223071 }
@@ -183,7 +183,7 @@ groups:
       - { name: "FEATHERFOOT", value: 223075, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_EVADE], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "PRESENCE_OF_MIND", value: 223076 }
       - { name: "COEURL_STEP", value: 223077 }
-      - { name: "ENDURING_MARCH", value: 223078, speed_scale: 0.8, speed_scale_tier2: 1.2, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "ENDURING_MARCH", value: 223078, speed_scale: 0.8, speed_scale_tier2: 1.2, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "MURDEROUS_INTENT", value: 223079 }
       - { name: "ENTRENCH", value: 223080 }
       - { name: "BLOODBATH", value: 223081, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_HIT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
@@ -329,8 +329,8 @@ groups:
       - { name: "LIFE_SURGE_II", value: 223216, sql: { name: "life_surge_II", flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, LOSE_ON_CLASS_CHANGE, ACTIVATE_ON_HIT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "LIFE_SURGE_III", value: 223217, sql: { name: "life_surge_III", flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, LOSE_ON_CLASS_CHANGE, ACTIVATE_ON_HIT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "DREAD_SPIKE", value: 223218, damage_taken: { phase: before, order: 30 }, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_CLASS_CHANGE, ACTIVATE_ON_DAMAGE_TAKEN], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "BLOOD_FOR_BLOOD", value: 223219, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_LOGOUT, ACTIVATE_ON_PREACTION_CASTER], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "BARRAGE", value: 223220, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, ACTIVATE_ON_COMMAND_START, ACTIVATE_ON_COMMAND_FINISH], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "BLOOD_FOR_BLOOD", value: 223219, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_LOGOUT, ACTIVATE_ON_PREACTION_CASTER], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "BARRAGE", value: 223220, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL, ACTIVATE_ON_COMMAND_START, ACTIVATE_ON_COMMAND_FINISH], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "RAGING_STRIKE2", value: 223221, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_LOGOUT, LOSE_ON_CLASS_CHANGE, ACTIVATE_ON_MISS, ACTIVATE_ON_HIT, STANCE], overwrite: 1, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
 
   - pad: 21
@@ -360,14 +360,14 @@ groups:
       - { name: "BLOODLETTER2", value: 223241, script: modifier, holders: [player, mob], sql: { flags: [LOSE_ON_DEATH, LOSE_ON_ESUNA, LOSE_ON_LOGOUT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "FULLY_BLISSFUL_MIND", value: 223242, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_LOGOUT, LOSE_ON_CLASS_CHANGE, STANCE], overwrite: 1, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "MAGIC_EVASION_DOWN", value: 223243, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30335, loss_text: 30338 } }
-      - { name: "HUNDRED_FISTS", value: 223244, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "SPINNING_HEEL", value: 223245, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 1, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "DIVINE_VEIL", value: 223248, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_PREACTION_TARGET, ACTIVATE_ON_HEALED], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "HUNDRED_FISTS", value: 223244, script: modifier, sql: { flags: [LOSE_ON_DEATH], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "SPINNING_HEEL", value: 223245, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL], overwrite: 1, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "DIVINE_VEIL", value: 223248, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_PREACTION_TARGET, ACTIVATE_ON_HEALED], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "HALLOWED_GROUND", value: 223249, script: modifier }
-      - { name: "VENGEANCE", value: 223250, damage_taken: { phase: before, order: 10, holders: [player, mob] }, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_LOGOUT, ACTIVATE_ON_DAMAGE_TAKEN], overwrite: 1, tick_ms: 5000, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "ANTAGONIZE", value: 223251, enmity_scale: 1.5, enmity_scale_tier2: 1.65, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_HIT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "MIGHTY_STRIKES", value: 223252, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_LOGOUT, ACTIVATE_ON_PREACTION_CASTER], overwrite: 1, tick_ms: 3000, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
-      - { name: "BATTLE_VOICE", value: 223253, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "VENGEANCE", value: 223250, damage_taken: { phase: before, order: 10, holders: [player, mob] }, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_LOGOUT, ACTIVATE_ON_DAMAGE_TAKEN], overwrite: 1, tick_ms: 5000, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "ANTAGONIZE", value: 223251, enmity_scale: 1.5, enmity_scale_tier2: 1.65, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL, LOSE_ON_LOGOUT, ACTIVATE_ON_HIT], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "MIGHTY_STRIKES", value: 223252, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_LOGOUT, ACTIVATE_ON_PREACTION_CASTER], overwrite: 1, tick_ms: 3000, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
+      - { name: "BATTLE_VOICE", value: 223253, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_CLASS_CHANGE, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "BALLAD_OF_MAGI", value: 223254, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "PAEON_OF_WAR", value: 223255, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }
       - { name: "MINUET_OF_RIGOR", value: 223256, script: modifier, sql: { flags: [LOSE_ON_DEATH, LOSE_ON_DISPEL], overwrite: 2, tick_ms: 0, hidden: 0, silent_on_gain: 0, silent_on_loss: 0, gain_text: 30328, loss_text: 30331 } }

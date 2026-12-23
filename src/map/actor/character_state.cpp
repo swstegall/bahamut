@@ -326,13 +326,6 @@ CharacterAnimaRecovery RecoverCharacterAnima(
     return { nextAnima, nextTime };
 }
 
-std::uint32_t RemainingCharacterTimer(
-    const std::uint32_t deadline,
-    const std::uint32_t nowSeconds) noexcept
-{
-    return deadline > nowSeconds ? deadline - nowSeconds : 0U;
-}
-
 std::uint32_t CharacterHotbarEntry::PackedCommand() const
 {
     return kCharacterHotbarCommandPrefix | commandId;

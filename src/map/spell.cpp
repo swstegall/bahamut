@@ -25,7 +25,7 @@ struct HostileMobSpellRoute
 
 } // namespace
 
-// Normal spells use raw catalog thousandths of the active level pool.
+// Spells use raw catalog thousandths of the active level pool.
 std::uint32_t CalculateSpellCost(
     std::uint16_t level, std::uint16_t rawCost) noexcept
 {

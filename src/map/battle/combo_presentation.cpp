@@ -16,11 +16,10 @@ namespace bahamut::map
 {
 
 void AppendComboProperties(
-    const std::uint32_t actorId, const std::uint32_t first, const std::uint32_t second, std::vector<protocol::SubPacket>& sends)
+    const std::uint32_t actorId, const std::uint32_t first, const std::uint32_t second, std::vector<protocol::SubPacket>& sends, const float costBonusRate)
 {
     const std::array values{
-        protocol::map::MakeSetActorPropertyFloat32(hash::MurmurHash2("playerWork.comboCostBonusRate"),
-                                                   first != 0U || second != 0U ? 1.0F : 0.0F),
+        protocol::map::MakeSetActorPropertyFloat32(hash::MurmurHash2("playerWork.comboCostBonusRate"), costBonusRate),
         protocol::map::MakeSetActorPropertyUInt32(hash::MurmurHash2("playerWork.comboNextCommandId[0]"), first),
         protocol::map::MakeSetActorPropertyUInt32(hash::MurmurHash2("playerWork.comboNextCommandId[1]"), second)
     };
@@ -28,6 +27,19 @@ void AppendComboProperties(
     {
         sends.push_back(std::move(*packet));
     }
+}
+
+float ComboCostBonusRate(const BattleCommandRegistry& registry, const std::uint32_t first, const std::uint32_t second)
+{
+    for (const std::uint32_t commandId : { first, second })
+    {
+        const auto spec = commandId != 0U ? registry.Lookup(static_cast<std::uint16_t>(commandId)) : std::nullopt;
+        if (spec && (spec->commandType == BattleCommandType::WeaponSkill || spec->commandType == BattleCommandType::Range))
+        {
+            return 1.0F;
+        }
+    }
+    return 0.0F;
 }
 
 void ClearNativeCombo(MapRuntime& runtime, MapSession& session, std::vector<protocol::SubPacket>& sends)

@@ -912,7 +912,7 @@ TEST_CASE("enmity medicine scales real Cure enmity", "[map][lua][medicine][enmit
     CHECK(ally.Hp() == 734U);
 }
 
-TEST_CASE("self-centred hostile areas Holy and Flare hit enemies around the caster and never the caster", "[map][lua][spells][aoe][action-runtime]")
+TEST_CASE("self-centred hostile areas Blizzara, Holy and Flare hit enemies around the caster and never the caster", "[map][lua][spells][aoe][action-runtime]")
 {
     using namespace bahamut::map;
 
@@ -924,7 +924,7 @@ TEST_CASE("self-centred hostile areas Holy and Flare hit enemies around the cast
         std::uint32_t effectId;
     };
 
-    for (const AreaCase& area : { AreaCase{ 27359U, std::uint8_t{ 23U }, std::uint8_t{ 27U }, 28011U }, AreaCase{ 27318U, std::uint8_t{ 22U }, std::uint8_t{ 26U }, 23262U } })
+    for (const AreaCase& area : { AreaCase{ 27309U, std::uint8_t{ 22U }, std::uint8_t{ 26U }, 28011U }, AreaCase{ 27359U, std::uint8_t{ 23U }, std::uint8_t{ 27U }, 28011U }, AreaCase{ 27318U, std::uint8_t{ 22U }, std::uint8_t{ 26U }, 23262U } })
     {
         CAPTURE(area.commandId);
         RealLuaActionRuntime application;
@@ -1180,7 +1180,7 @@ TEST_CASE("real player Freeze cuts signed enmity without adding damage enmity", 
     CHECK(ReadUInt32At(result->payload, kCommandResultX01TargetIdOffset) == mobId);
     CHECK(ReadUInt16At(result->payload, kCommandResultX01TextIdOffset) == 30301U);
     CHECK(mob.hp == initialHp - amount);
-    CHECK(character.parameters.mp == initialMp - 120U);
+    CHECK(character.parameters.mp == initialMp - CalculateSpellCost(50U, 120U));
     REQUIRE(player->battleCommandReadyAt.contains(27319U));
     const auto readyAt = player->battleCommandReadyAt.at(27319U);
     CHECK(readyAt >= beforeCompletion + 120000U);
@@ -1591,7 +1591,7 @@ TEST_CASE("saved battle recast still refuses the command after relog", "[map][lu
     enter(*player);
 
     const auto refused = runtime.ProcessCommandRequest(player->sessionId, 27182U, player->ActorId(), utcMillis());
-    CHECK(refused.error == MapCastBattleCommandError::CommandSlotBusy);
+    CHECK(refused.error == MapCastBattleCommandError::RecastNotReady);
     CHECK(refused.clientSends.empty());
     CHECK(player->statusEffects.Get(ToEffectId(23081U)) == nullptr);
     CHECK(player->character->parameters.hp == 1000U);
@@ -3288,20 +3288,23 @@ constexpr std::uint16_t kStatusGainedText     = 30328U;
 
 } // namespace
 
-// Protect is a friendly circle without the party-only bit: one status row per target.
+// Protect reaches the party only: one status row per member.
 TEST_CASE("real Protect gives every member its status and one row each", "[map][lua][spells][party-actions][action-runtime]")
 {
     using namespace bahamut::map;
     constexpr std::uint16_t kProtect       = 27351U;
     constexpr std::uint32_t kProtectStatus = 223239U; // Enhanced Protect at level 50 applies Protect II
-    PartyActionFixture      f(2U);
-    auto&                   member  = *f.others[0];
-    auto&                   distant = *f.others[1];
+    PartyActionFixture      f(3U);
+    auto&                   member   = *f.others[0];
+    auto&                   distant  = *f.others[1];
+    auto&                   outsider = *f.others[2];
     f.Caster(static_cast<std::uint8_t>(bahamut::ClassId::Cnj), 0U, { kProtect });
     f.Party({ f.caster, &member, &distant });
     f.Place(member, 5.0);
     f.Place(distant, 25.0);
+    f.Place(outsider, 5.0);
     const auto done = f.Use(kProtect, f.caster->ActorId(), 1000U);
+    CHECK_FALSE(PartyActionFixture::Holds(outsider, kProtectStatus));
     CHECK(PartyActionFixture::Holds(*f.caster, kProtectStatus));
     CHECK(PartyActionFixture::Holds(member, kProtectStatus));
     CHECK_FALSE(PartyActionFixture::Holds(distant, kProtectStatus));
@@ -6719,7 +6722,7 @@ TEST_CASE("Regen skips player KO callbacks while retaining status lifecycle", "[
     const auto afterCompletion  = utcMillis();
     REQUIRE(completed.Succeeded());
     REQUIRE(completed.finalized);
-    CHECK(character.parameters.mp == initialMp - 20U);
+    CHECK(character.parameters.mp == initialMp - CalculateSpellCost(50U, 20U));
     REQUIRE(player->battleCommandReadyAt.contains(27358U));
     const auto readyAt = player->battleCommandReadyAt.at(27358U);
     CHECK(readyAt >= beforeCompletion + 5000U);
@@ -6818,7 +6821,7 @@ TEST_CASE("Regen skips player KO callbacks while retaining status lifecycle", "[
         const auto landed = runtime.TickBattleCommandsAt(peerCharacter.id, fallbackAt + definition->battle.castTimeMs + 1000U);
         REQUIRE(landed.Succeeded());
         REQUIRE(landed.finalized);
-        CHECK(peer->character->parameters.mp == peerMp - 20U);
+        CHECK(peer->character->parameters.mp == peerMp - CalculateSpellCost(50U, 20U));
         REQUIRE(peer->statusEffects.Get(ToEffectId(23180U)) != nullptr);
         CHECK(peer->statusEffects.Get(ToEffectId(23180U))->sourceActorId == peerCharacter.id);
         CHECK(player->statusEffects.Get(ToEffectId(23180U))->instanceGeneration == finalizedRegen.instanceGeneration);
@@ -6879,7 +6882,7 @@ TEST_CASE("Regen skips player KO callbacks while retaining status lifecycle", "[
         REQUIRE(repeated.Succeeded());
         CHECK(player->Hp() == initialHp + 1U);
         CHECK_FALSE(hasHpPublication(repeated.clientSends));
-        CHECK(character.parameters.mp == initialMp - 20U);
+        CHECK(character.parameters.mp == initialMp - CalculateSpellCost(50U, 20U));
     }
     SECTION("production player KO retains expiry and one wear-off row")
     {

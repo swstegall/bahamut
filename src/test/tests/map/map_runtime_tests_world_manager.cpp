@@ -1022,7 +1022,7 @@ TEST_CASE("Login runtime selected inn return uses stored inn", "[map][map-runtim
             std::nullopt);
 
         BAHAMUT_REQUIRE(outcome.result.Succeeded(), "selected Inn Return should succeed");
-        BAHAMUT_REQUIRE((outcome.result.zoneInPlans.size() == 2 && outcome.result.zoneInPlans[1].zoneId == 244U && outcome.result.zoneInPlans[1].spawnType == 15U), "selected Inn Return should use the inn zone and spawn type");
+        BAHAMUT_REQUIRE((outcome.result.zoneInPlans.size() == 2 && outcome.result.zoneInPlans[1].zoneId == 244U && outcome.result.zoneInPlans[1].spawnType == 2U), "selected Inn Return should use the inn zone and spawn type");
         BAHAMUT_REQUIRE((outcome.session.has_value() && outcome.session->character.has_value() && outcome.session->character->currentZoneId == 244U && outcome.session->character->position.x == 160.048 && outcome.session->character->position.z == 154.263), "selected Inn Return should use the stored inn position");
         RequireFullReturnRecast(outcome.result, outcome.session->character->timers.GetValue(bahamut::map::CharacterTimerSlot::ReturnTimer));
     }

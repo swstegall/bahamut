@@ -31,9 +31,6 @@ namespace
 
 // A think clock further than this ahead of the tick clock means the clock moved backwards.
 inline constexpr std::uint64_t kThinkClockSkewMillis = 5000U;
-// Source spell cost curve applies to these spell classes (THM, CNJ).
-inline constexpr std::uint8_t kScaledSpellClassThm = 22U;
-inline constexpr std::uint8_t kScaledSpellClassCnj = 23U;
 // A cast with no catalog time takes this long (admission uses the same default).
 inline constexpr std::uint32_t kDefaultCastMillis = 2500U;
 // Admission skips the range check for a command with no catalog range.
@@ -333,10 +330,8 @@ trust::View MapRuntime::BuildTrustView(const MapSession& trust, const std::uint6
         std::uint32_t mpCost = spec->mpCost;
         if (kind == trust::ActionKind::Spell)
         {
-            info.castMillis    = spec->castTimeMs != 0U ? spec->castTimeMs : kDefaultCastMillis;
-            const Spell* spell = FindSpell(commandId);
-            if (spell != nullptr && (spell->classId == kScaledSpellClassThm || spell->classId == kScaledSpellClassCnj) &&
-                character.parameters.mainSkillLevel >= 1U && character.parameters.mainSkillLevel <= 50U)
+            info.castMillis = spec->castTimeMs != 0U ? spec->castTimeMs : kDefaultCastMillis;
+            if (FindSpell(commandId) != nullptr && character.parameters.mainSkillLevel >= 1U && character.parameters.mainSkillLevel <= 50U)
             {
                 mpCost = CalculateSpellCost(character.parameters.mainSkillLevel, spec->mpCost);
             }

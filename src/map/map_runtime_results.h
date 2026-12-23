@@ -377,6 +377,7 @@ enum class MapCastBattleCommandError
     NotActive,
     MissingTarget,
     CommandSlotBusy,
+    RecastNotReady,
     InvalidCommandId,
     UnsupportedCommandType,
     TargetTooFar,
@@ -411,6 +412,8 @@ enum class MapCastBattleCommandError
             return "MissingTarget";
         case MapCastBattleCommandError::CommandSlotBusy:
             return "CommandSlotBusy";
+        case MapCastBattleCommandError::RecastNotReady:
+            return "RecastNotReady";
         case MapCastBattleCommandError::InvalidCommandId:
             return "InvalidCommandId";
         case MapCastBattleCommandError::UnsupportedCommandType:

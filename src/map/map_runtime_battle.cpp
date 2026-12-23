@@ -78,18 +78,17 @@ namespace
 [[nodiscard]] std::optional<std::uint16_t> resolveCommandRefusalTextId(
     MapCastBattleCommandError error) noexcept;
 
-inline constexpr std::uint16_t kWeaponSkillTpCostStub        = 1000U;
-inline constexpr std::uint32_t kWeaponSkillAnimationIdStub   = 0x10000000U;
-inline constexpr std::uint32_t kAbilityAnimationIdStub       = 0x30000000U;
-inline constexpr std::uint32_t kWeaponSkillRecastSecondsStub = 10U;
-inline constexpr std::uint32_t kAbilityRecastSecondsStub     = 30U;
-inline constexpr std::uint16_t kNotActiveTextId              = 32503U;
-inline constexpr std::uint16_t kMissingTargetTextId          = 32511U;
-inline constexpr std::uint16_t kCommandSlotBusyTextId        = 32535U;
-inline constexpr std::uint16_t kTargetTooCloseTextId         = 32538U;
-inline constexpr std::uint16_t kTargetTooFarTextId           = 32539U;
-inline constexpr std::uint16_t kTargetTooHighTextId          = 32540U;
-inline constexpr std::uint16_t kTargetTooLowTextId           = 32541U;
+inline constexpr std::uint16_t kWeaponSkillTpCostStub      = 1000U;
+inline constexpr std::uint32_t kWeaponSkillAnimationIdStub = 0x10000000U;
+inline constexpr std::uint32_t kAbilityAnimationIdStub     = 0x30000000U;
+inline constexpr std::uint16_t kNotActiveTextId            = 32503U;
+inline constexpr std::uint16_t kMissingTargetTextId        = 32511U;
+inline constexpr std::uint16_t kCommandSlotBusyTextId      = 32535U;
+inline constexpr std::uint16_t kRecastNotReadyTextId       = 32544U;
+inline constexpr std::uint16_t kTargetTooCloseTextId       = 32538U;
+inline constexpr std::uint16_t kTargetTooFarTextId         = 32539U;
+inline constexpr std::uint16_t kTargetTooHighTextId        = 32540U;
+inline constexpr std::uint16_t kTargetTooLowTextId         = 32541U;
 // The client's null actor handle (xivl-decomp:docs/actor/status-wire-translation.md, Zero id).
 inline constexpr std::uint32_t kNullActorHandle = 0xE0000000U;
 // "The target is out of range." Retail sends it for a target in reach but behind [RCAP].
@@ -1227,20 +1226,20 @@ MapBattleCommandTickResult MapRuntime::ResolveWeaponSkillOrAbility(
     {
         signalName          = "weaponskillUsed";
         feedbackAnimationId = spec.has_value() && spec->animationId != 0U ? spec->animationId : kWeaponSkillAnimationIdStub;
-        recastSeconds       = spec.has_value() && spec->recastSeconds != 0U ? spec->recastSeconds : kWeaponSkillRecastSecondsStub;
+        recastSeconds       = spec.has_value() ? spec->recastSeconds : 0U;
     }
     else if (prevRequest.commandType == BattleCommandType::Ability ||
              prevRequest.commandType == BattleCommandType::Item)
     {
         signalName          = "abilityUsed";
         feedbackAnimationId = spec.has_value() && spec->animationId != 0U ? spec->animationId : kAbilityAnimationIdStub;
-        recastSeconds       = spec.has_value() && spec->recastSeconds != 0U ? spec->recastSeconds : kAbilityRecastSecondsStub;
+        recastSeconds       = spec.has_value() ? spec->recastSeconds : 0U;
     }
     else if (prevRequest.commandType == BattleCommandType::Magic)
     {
         signalName          = "spellUsed";
         feedbackAnimationId = spec.has_value() && spec->animationId != 0U ? spec->animationId : kMagicAnimationIdStub;
-        recastSeconds       = spec.has_value() && spec->recastSeconds != 0U ? spec->recastSeconds : kWeaponSkillRecastSecondsStub;
+        recastSeconds       = spec.has_value() ? spec->recastSeconds : 0U;
         // Presence of Mind casts the next spell with no recast and is
         // consumed once that spell finalizes.
         if (const MapSession* holder = sessions_.GetSession(sessionId);
@@ -3609,6 +3608,8 @@ namespace
             return kMissingTargetTextId;
         case MapCastBattleCommandError::CommandSlotBusy:
             return kCommandSlotBusyTextId;
+        case MapCastBattleCommandError::RecastNotReady:
+            return kRecastNotReadyTextId;
         case MapCastBattleCommandError::TargetTooClose:
             return kTargetTooCloseTextId;
         case MapCastBattleCommandError::TargetTooFar:
@@ -3908,7 +3909,7 @@ MapCastBattleCommandResult MapRuntime::AdmitBattleCommand(
     const auto readyAt = session->battleCommandReadyAt.find(commandId);
     if (readyAt != session->battleCommandReadyAt.end() && nowMillis < readyAt->second)
     {
-        result.error = MapCastBattleCommandError::CommandSlotBusy;
+        result.error = MapCastBattleCommandError::RecastNotReady;
         return result;
     }
 
@@ -3980,8 +3981,7 @@ MapCastBattleCommandResult MapRuntime::AdmitBattleCommand(
         nominalTpQuote              = spec->tpCost;
         const Spell*         spell  = FindSpell(commandId);
         const CharacterCore& caster = *session->character;
-        if (spell != nullptr && (spell->classId == 22U || spell->classId == 23U) &&
-            caster.parameters.mainSkillLevel >= 1U && caster.parameters.mainSkillLevel <= 50U)
+        if (spell != nullptr && caster.parameters.mainSkillLevel >= 1U && caster.parameters.mainSkillLevel <= 50U)
         {
             effectiveMpQuote = CalculateSpellCost(caster.parameters.mainSkillLevel, spec->mpCost);
         }

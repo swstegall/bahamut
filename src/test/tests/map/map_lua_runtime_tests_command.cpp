@@ -981,17 +981,17 @@ TEST_CASE("learned Aspir finalizes its quote after self transfer", "[map][lua][s
     sol::state_view state(host.RawState());
     state.script("math.random = function() return 0.5 end");
     REQUIRE(runtime.ProcessCommandRequest(player->sessionId, 28614U, mob.ActorId(), 1000U).Succeeded());
-    REQUIRE(player->activeBattleCommand.CurrentRequest().effectiveMpQuote == 10U);
+    REQUIRE(player->activeBattleCommand.CurrentRequest().effectiveMpQuote == CalculateSpellCost(50U, 10U));
     CHECK(player->activeBattleCommand.CurrentRequest().targetActorId == player->ActorId());
     CHECK(player->character->parameters.mp == 95U);
     const auto completed = runtime.TickBattleCommandsAt(player->sessionId, 10000U);
     REQUIRE(completed.finalized);
-    CHECK(player->character->parameters.mp == 85U);
+    CHECK(player->character->parameters.mp == 95U - CalculateSpellCost(50U, 10U));
     CHECK(mob.mp == 60U);
     CHECK(mob.hp == 1000U);
     const auto repeat = runtime.TickBattleCommandsAt(player->sessionId, 10000U);
     CHECK_FALSE(repeat.finalized);
-    CHECK(player->character->parameters.mp == 85U);
+    CHECK(player->character->parameters.mp == 95U - CalculateSpellCost(50U, 10U));
     CHECK(mob.mp == 60U);
 }
 
@@ -1316,7 +1316,7 @@ TEST_CASE("catalog Paeon finalizes nominal TP and MP once through EventStart", "
         character.actorState    = bahamut::protocol::map::kSetActorStateActive;
         character.parameters.hp = character.parameters.hpMax = 100U;
         character.parameters.mpMax                           = 100U;
-        character.parameters.mp                              = scenario == Scenario::MpBelow || scenario == Scenario::BothBelow ? 49U : 50U;
+        character.parameters.mp                              = scenario == Scenario::MpBelow || scenario == Scenario::BothBelow ? 74U : 75U;
         character.parameters.tp                              = scenario == Scenario::TpBelow || scenario == Scenario::BothBelow    ? 999U
                                                                : scenario == Scenario::SaveTp || scenario == Scenario::MinimumLock ? 1500U
                                                                                                                                    : 1000U;
@@ -1374,7 +1374,7 @@ TEST_CASE("catalog Paeon finalizes nominal TP and MP once through EventStart", "
         const auto queuedAt         = caster->activeBattleCommand.CurrentRequest().queuedAt;
         if (!admissionRefused && scenario != Scenario::Inline)
         {
-            CHECK(caster->activeBattleCommand.CurrentRequest().effectiveMpQuote == std::optional<std::uint32_t>{ 50U });
+            CHECK(caster->activeBattleCommand.CurrentRequest().effectiveMpQuote == std::optional<std::uint32_t>{ 75U });
             CHECK(caster->activeBattleCommand.CurrentRequest().nominalTpQuote == std::optional<std::uint32_t>{ 1000U });
             CHECK(caster->activeBattleCommand.CurrentRequest().targetActorId == character.id);
             CHECK(character.parameters.mp == beforeMp);
@@ -10200,7 +10200,7 @@ static void CraftCommandCompletesRecipeThroughInventoryBatch(
                                                         << " nativeTransaction=" << loadedSession->synthesisTransaction.has_value());
         BAHAMUT_REQUIRE(confirmationReply.Succeeded(), "craft command should accept recipe confirmation");
         BAHAMUT_REQUIRE((progressOpened.Succeeded() && delegate(progressOpened, "openCraftProgressWidget").has_value()), "confirmed exact materials should admit native synthesis and open its progress widget");
-        BAHAMUT_REQUIRE((abilityMenu.Succeeded() && abilityPrompt.has_value() && abilityPrompt->size() > 4U && (*abilityPrompt)[4].type == bahamut::map::MapLuaRuntimeActionArgumentType::Number && (*abilityPrompt)[4].numberValue == 5.0 && HasCraftingOrbClear(abilityMenu.clientSends, loadedSession->character->id)), "progress entry should publish the white orb pair and mainhand ability mode");
+        BAHAMUT_REQUIRE((abilityMenu.Succeeded() && abilityPrompt.has_value() && abilityPrompt->size() > 4U && (*abilityPrompt)[4].type == bahamut::map::MapLuaRuntimeActionArgumentType::Number && (*abilityPrompt)[4].numberValue == 1.0 && HasCraftingOrbClear(abilityMenu.clientSends, loadedSession->character->id)), "progress entry should publish the white orb pair and mainhand ability mode");
     }
     BAHAMUT_REQUIRE(loadedSession->synthesisTransaction.has_value(), "normal synthesis should retain native authority while the widget is parked");
     auto observedTransaction = loadedSession->synthesisTransaction->transaction;
@@ -11292,7 +11292,7 @@ void RunCraftCapacityScenario(const CraftCapacityScenario& scenario)
     REQUIRE(abilityPrompt.has_value());
     REQUIRE(abilityPrompt->size() > 4U);
     REQUIRE((*abilityPrompt)[4].type == bahamut::map::MapLuaRuntimeActionArgumentType::Number);
-    REQUIRE((*abilityPrompt)[4].numberValue == 5.0);
+    REQUIRE((*abilityPrompt)[4].numberValue == 1.0);
     REQUIRE(HasCraftingOrbClear(abilityMenu.clientSends, characterId));
     REQUIRE(liveSession().synthesisTransaction.has_value());
     SynthesisTransaction observedTransaction = liveSession().synthesisTransaction->transaction;
@@ -12187,8 +12187,8 @@ TEST_CASE("Weaver Standard Synthesis through CraftCommand gains quality from DEX
     REQUIRE(abilityMenu.Succeeded());
     const auto abilityPrompt = CraftJudgeDelegateArguments(abilityMenu.clientSends, "craftCommandUI");
     REQUIRE((abilityPrompt.has_value() && abilityPrompt->size() > 4U));
-    // The prompt names the synthesis hand: 5 for the main hand, 6 for the off hand.
-    CHECK((*abilityPrompt)[4].numberValue == static_cast<double>(hand + 4));
+    // The prompt names the synthesis hand: 1 for the main hand, 2 for the off hand.
+    CHECK((*abilityPrompt)[4].numberValue == static_cast<double>(hand));
     REQUIRE(session->synthesisTransaction.has_value());
 
     lua["weaver_percent_rolls"] = 0;
@@ -21939,18 +21939,18 @@ TEST_CASE("Cleanse ItemCommand owns one no-marker debit and only its frozen reci
         const auto now     = clockNow();
         const auto started = runtime.ProcessCommandRequest(recipient->sessionId, 28614U, 0x40001001U, now);
         REQUIRE(started.Succeeded());
-        CHECK(recipient->activeBattleCommand.CurrentRequest().effectiveMpQuote == 10U);
+        CHECK(recipient->activeBattleCommand.CurrentRequest().effectiveMpQuote == CalculateSpellCost(50U, 10U));
         CHECK(recipient->activeBattleCommand.CurrentRequest().targetActorId == recipientActor);
         CHECK(recipient->character->parameters.mp == 95U);
         const auto completed = runtime.TickBattleCommandsAt(recipient->sessionId, now + 10000U);
         REQUIRE(completed.finalized);
-        CHECK(recipient->character->parameters.mp == 85U);
+        CHECK(recipient->character->parameters.mp == 95U - CalculateSpellCost(50U, 10U));
         const auto* target = runtime.Mobs().Get(0x40001001U);
         REQUIRE(target);
         CHECK(target->mp == 60U);
         CHECK(target->hp == 1000U);
         CHECK_FALSE(runtime.TickBattleCommandsAt(recipient->sessionId, now + 10000U).finalized);
-        CHECK(recipient->character->parameters.mp == 85U);
+        CHECK(recipient->character->parameters.mp == 95U - CalculateSpellCost(50U, 10U));
         CHECK(dbInterface.db.callsMatching(kUpdateServerItemQuantitySql).size() == writesAfter);
     }
     if (mode == "EndSnapshot")

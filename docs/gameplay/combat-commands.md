@@ -88,6 +88,7 @@ Validation order is part of the command contract.
 | Caster is active when required by the command type | `NotActive` |
 | Required target is valid | `MissingTarget` |
 | Command slot is idle | `CommandSlotBusy` |
+| Command's own recast has elapsed | `RecastNotReady` |
 | Target is within configured range | Error specific to the range |
 | Required MP or TP is available | Error specific to the resource |
 | Command type is supported | `UnsupportedCommandType` |
@@ -129,10 +130,14 @@ through the client-command path (`ItemCommand.lua` -> `itemUse.dispatch` ->
 `consumables`), which validates the package/slot stack, while battle-queue
 Item entries have no catalog rows.
 
+A recast refusal sends text 32544 and a busy command slot sends 32535. A
+command whose catalog `recast_time` is 0 starts no cooldown unless a script
+sets one.
+
 An accepted request records the source, target, command type, command id,
 queue time, and script name. Only an idle state machine accepts a new request.
 
-Normal Conjurer and Thaumaturge spells at active class levels 1-50
+Player spells, including job spells and songs, at active class levels 1-50
 retain their raw catalog MP input and store one effective MP quote on the
 queued request. The quote is `ceil(levelBase * rawMpCost / 1000)`:
 
@@ -409,7 +414,7 @@ members and names no action id.
 | `manualShot` | `true` | The command needs the equipped bow and its arrows at cast and again at result. Light Shot and Heavy Shot. |
 | `selfEnmityCut` | integer 1 to 65535 | The command removes this much of the caster's enmity from every living mob in scope that tracks the caster; an entry stops at zero. Chameleon and Elusive Jump. |
 | `activationEnmity` | integer 1 to 65535 | The command adds this much flat enmity, split evenly across the mobs engaged with the caster. Hallowed Ground. |
-| `hostileMobAtFoe` | `true` | Spells only. A hostile mob casts the leaf at its foe; players and allied mobs keep the row's target. Absorb ATK. |
+| `hostileMobAtFoe` | `true` | Spells only. A hostile mob casts the leaf at its foe; players and allied mobs keep the row's target. Absorb ATK and Blizzara. |
 | `hostileMobOnly` | `true` | Spells only, with no other field. Only a hostile mob takes the leaf, at its foe; players and allied mobs keep the generic path, and the magnitude generator leaves the row's potency alone. Bind. |
 
 The two hostile-mob fields stay out of the shared `BattleCommandSpec`. The
@@ -528,7 +533,9 @@ or a valid follow-up. Any other weaponskill, ranged skill or spell removes
 Combo with loss text 30331, so a missed opener or a cold step 2 opens
 nothing. A valid weaponskill or ranged-skill follow-up costs no TP, at
 admission and at payment, and an ineligible skill pays in full. A spell
-follow-up pays its normal TP and MP quote.
+follow-up pays its normal TP and MP quote. The published
+`comboCostBonusRate` is 1 when a follow-up is a weaponskill or ranged skill and
+0 otherwise, so the client shows a spell follow-up at its full cost.
 
 HP absorb emits a drain heal row. MP and TP absorb have no established
 message packet contract. Mob status writes emit a `0x0179` snapshot on the
@@ -541,6 +548,10 @@ and maximum forward distances, width, height, and rotation. A zero height
 leaves the vertical span unrestricted. The telegraph origin stays at its
 queued position when the target moves during
 the cast.
+
+Blizzara (27309) hits enemies in a circle of radius 8 around the caster and
+needs no selected target. A mob casts it at a foe within 8. Protect (27351)
+reaches only party members around its target.
 
 Curaga and Protect, including the mob Protect rows (29015 to 29017) and the
 Curaga rows 29046 and 29047, use an area radius of 20. Fire (27310), Flare
@@ -759,8 +770,8 @@ casting path. Hostile mobs may cast the class spells named in `HOSTILE_MOB_SPELL
 `tools/codegen/build_action_definitions.py`, which cover the seeded lists 1
 to 6, and every class-zero spell with a Lua leaf. A list entry that is not a
 spell, such as a mob skill id in a notorious monster's list, never casts.
-Absorb ATK, ACC and EVA in those lists declare `hostileMobAtFoe` on their
-shared leaves. Their other spells declare `hostileMobOnly`, so players keep
+Blizzara and Absorb ATK, ACC and EVA in those lists declare `hostileMobAtFoe` on
+their shared leaves. Their other spells declare `hostileMobOnly`, so players keep
 the generic path and the row's potency, and the mob leaves of Fire II,
 Blizzard II, Thunder II and Shadowsear scale that potency to the client
 magnitude. Either field aims a hostile mob's cast at its foe, which the rows

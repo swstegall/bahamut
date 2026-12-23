@@ -14374,6 +14374,23 @@ TEST_CASE("mob selected spell rejects a late callback before finalization", "[ma
     }
 }
 
+TEST_CASE("a mob list caster aims the self-centred Blizzara at its foe", "[map][mob][spell][map-runtime-mob]")
+{
+    static constexpr std::uint16_t kBlizzara = 27309U;
+    GenericHealerFixture           fixture(kBlizzara);
+    fixture.caster->enmity.AddEnmity(kCompletionPlayerId, 100.0);
+    fixture.lua.mobBattleOutcomes[kCompletionPlayerId] = CompletedMobOutcome(100U);
+    fixture.lua.mobBattleOutcomes[kCompletionMateId]   = CompletedMobOutcome(100U);
+
+    REQUIRE(fixture.runtime.TickMobAt(kCompletionCasterId, 1000U).Succeeded());
+    REQUIRE(fixture.runtime.TickMobAt(kCompletionCasterId, 1000U + fixture.spec.castTimeMs).Succeeded());
+
+    CHECK(std::any_of(fixture.lua.requests.begin(), fixture.lua.requests.end(), [](const auto& request)
+                      {
+                          return request.commandId == kBlizzara && request.targetActorId == kCompletionPlayerId;
+                      }));
+}
+
 TEST_CASE("mob enemy list healer heals a wounded group member or itself", "[map][mob][friendly-spell][map-runtime-mob]")
 {
     const bool           self = GENERATE(false, true);

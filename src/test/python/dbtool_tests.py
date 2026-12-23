@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -2668,6 +2669,56 @@ class DbToolTests(unittest.TestCase):
                 if line.startswith(f"INSERT INTO `actions` VALUES ({action_id},")
             )
             self.assertIn(f"@AOE_TYPE_CIRCLE, {radius}, ", row)
+
+    def test_client_command_and_status_loss_migration_matches_the_seeds(self) -> None:
+        module = dbtool.LoadMigrationModule(
+            REPO_ROOT
+            / "tools"
+            / "migrations"
+            / "012_client_command_area_and_status_loss.py"
+        )
+        actions = (REPO_ROOT / "sql" / "actions.sql").read_text(encoding="utf-8")
+        statuses = (REPO_ROOT / "sql" / "status_effects.sql").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn(
+            "31, 17152, 0, 8, 0, 0, 10, 2, @AOE_TYPE_CIRCLE, 8, 0, 0, 0, 1, 550,",
+            actions,
+        )
+        self.assertIn("53, 49213, 0, 20,", actions)
+        for status_id, _, flags in module.STATUS_FLAGS:
+            row = re.search(rf"VALUES \({status_id}, '[^']+', (\d+),", statuses)
+            self.assertEqual(int(row.group(1)), flags, status_id)
+            self.assertEqual(bool(flags & 256), status_id != 223244, status_id)
+
+        database = sqlite3.connect(":memory:")
+        database.execute(
+            "CREATE TABLE actions (id INTEGER, main_target INTEGER, `range` INTEGER,"
+            " aoe_target INTEGER, valid_target INTEGER)"
+        )
+        database.execute("CREATE TABLE status_effects (id INTEGER, flags INTEGER)")
+        database.execute("INSERT INTO actions VALUES (27309, 768, 20, 0, 17152)")
+        database.execute("INSERT INTO actions VALUES (27351, 53, 20, 0, 49205)")
+        for status_id, seeded, _ in module.STATUS_FLAGS:
+            database.execute(
+                "INSERT INTO status_effects VALUES (?, ?)", (status_id, seeded)
+            )
+        database.execute("UPDATE status_effects SET flags = 7 WHERE id = 223253")
+        cursor = database.cursor()
+
+        self.assertTrue(module.needs_to_run(cursor))
+        module.migrate(cursor, None)
+        self.assertFalse(module.needs_to_run(cursor))
+        self.assertEqual(
+            database.execute("SELECT * FROM actions ORDER BY id").fetchall(),
+            [(27309, 31, 8, 1, 17152), (27351, 53, 20, 0, 49213)],
+        )
+        expected = {status_id: flags for status_id, _, flags in module.STATUS_FLAGS}
+        expected[223253] = 7
+        self.assertEqual(
+            dict(database.execute("SELECT * FROM status_effects")), expected
+        )
 
     def test_load_migration_module_requires_all_four_functions(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

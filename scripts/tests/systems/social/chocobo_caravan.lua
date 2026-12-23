@@ -221,7 +221,13 @@ describe('chocobo caravan lifecycle', function()
         player.addDirector = function(self, added) assert(added == director) end
         director.startDirector = function(self, immediate) assert(immediate) end
         _G.getWorldManager = function()
-            return { changeZoneContent = function() warped = true end }
+            return
+            {
+                changeZoneContent = function(_self, _player, _area, _x, _y, _z, _rot, spawnType)
+                    assert(spawnType == 15, 'no script releases a type 16 loading screen')
+                    warped = true
+                end,
+            }
         end
         assert(bahamut.caravan.start(player, { actorClassId = 1500213 }) == true)
         assert(created and warped)

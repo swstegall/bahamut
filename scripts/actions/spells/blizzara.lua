@@ -6,6 +6,9 @@
 ---@type BahamutSpellScript
 local spellObject = {}
 
+-- The row's main target names the caster. A hostile mob casts it at its foe.
+spellObject.hostileMobAtFoe = true
+
 function spellObject.onSpellCast(caster, target, params, action, actionContainer)
     params.statWeights = { intelligence = 0.25 } -- client stat pair A
     action.amount = params.basePotency

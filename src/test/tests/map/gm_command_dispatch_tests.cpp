@@ -1868,7 +1868,7 @@ TEST_CASE("GM resetrecast clears the caller's recast in every layer through the 
     fixture.SaveOtherClassRecast(characterId);
     const std::uint16_t maxSeconds = session->character->hotbar.entries[0].maxRecastSeconds;
     REQUIRE(CountSavedRecasts(characterId) == 2U);
-    CHECK(fixture.Repress(kCasterSessionId) == MapCastBattleCommandError::CommandSlotBusy);
+    CHECK(fixture.Repress(kCasterSessionId) == MapCastBattleCommandError::RecastNotReady);
 
     const auto result = fixture.caster->SendChat("!resetrecast");
     INFO(result.errorName);

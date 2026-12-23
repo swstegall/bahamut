@@ -65,6 +65,19 @@ entity.onEventStarted = function(player, npc, triggerName)
             director:endDirector()
         end
 
+        -- A camp in this zone is a move, not a zone change: EndEvent first, then
+        -- type 2 with no SetMap. xivl-decomp:docs/actor/zone-arrival-and-loading-release.md, Retail sequences
+        if destination[5] == player:getZoneId() then
+            -- The zone change detaches a participant; a move does not.
+            if director.isPartyParticipant == true then
+                director:endDirector()
+            end
+
+            player:endEvent()
+            getWorldManager():warpToPosition(player, landing.x, destination[2], landing.y, rotation)
+            return
+        end
+
         getWorldManager():changeZone(player, nil, 0, 2,
             landing.x, destination[2], landing.y, rotation, destination[5])
     elseif choice == 4 then

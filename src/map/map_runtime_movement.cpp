@@ -2150,7 +2150,9 @@ bool MapRuntimeMovement::ApplyLuaWorldManagerWarpToAetheryte(
     zoneChangeAction.destinationPrivateAreaType = 0;
     zoneChangeAction.zoneEntranceId             = std::nullopt;
     zoneChangeAction.hasDestinationPosition     = true;
-    zoneChangeAction.spawnType                  = action.returnRequest && isInnReturn ? 15U : 2U;
+    // Return to the inn arrives as a teleport does.
+    // xivl-decomp:docs/actor/zone-arrival-and-loading-release.md, Retail sequences
+    zoneChangeAction.spawnType = 2U;
     if (action.returnRequest && isInnReturn)
     {
         zoneChangeAction.destinationZoneId = 244U;

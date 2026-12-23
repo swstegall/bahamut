@@ -354,5 +354,27 @@ class ZoneCrossingSeedTests(SeedCase):
             render_seed(root, "zone_lines")
 
 
+class AreaSetupFlagTests(unittest.TestCase):
+    # xivl-decomp:docs/actor/actor-instantiation-and-self-player.md, Area setup bundle
+    def test_observed_areas_carry_their_captured_flags(self) -> None:
+        field = {"is_inn": "0", "can_ride_chocobo": "1", "can_stealth": "1"}
+        town = {"is_inn": "0", "can_ride_chocobo": "0", "can_stealth": "0"}
+        inn = {"is_inn": "1", "can_ride_chocobo": "0", "can_stealth": "0"}
+        expected = dict.fromkeys((145, 150, 151, 152, 154, 172), field)
+        expected.update(dict.fromkeys((155, 206), town))
+        expected[244] = inn
+        actual = {}
+        for source in (REPO_ROOT / "data" / "zones").glob("*/zone.yaml"):
+            rows = dict(
+                line.split(": ", 1)
+                for line in source.read_text(encoding="utf-8").splitlines()
+                if ": " in line and not line.startswith("#")
+            )
+            zone_id = int(rows["id"])
+            if zone_id in expected:
+                actual[zone_id] = {key: rows[key] for key in field}
+        self.assertEqual(actual, expected)
+
+
 if __name__ == "__main__":
     unittest.main()

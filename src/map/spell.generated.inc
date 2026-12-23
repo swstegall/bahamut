@@ -179,7 +179,8 @@ const std::array<Spell, 178> kDefinitions = { {
     { 29047U, 23, 30, BattleCommandSpec{ .commandType = BattleCommandType::Magic, .scriptName = "" }, false, false },
     { 29772U, 0, 1, BattleCommandSpec{ .commandType = BattleCommandType::Magic, .scriptName = "" }, true, false },
 } };
-const std::array<HostileMobSpellRoute, 18> kHostileMobRoutes = { {
+const std::array<HostileMobSpellRoute, 19> kHostileMobRoutes = { {
+    { 27309U, "actions/spells/blizzara" },
     { 28593U, "actions/spells/scourge_ii" },
     { 28622U, "actions/spells/shadowsear" },
     { 28630U, "actions/spells/slow" },

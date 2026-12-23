@@ -65,7 +65,9 @@ function caravan.start(player, npc)
     local director = area:getContentDirector()
     player:addDirector(director)
     director:startDirector(true)
-    getWorldManager():changeZoneContent(player, area, route.x, route.y, route.z, route.rot, 16)
+    -- Type 15: no script here releases the loading screen that type 16 keeps up.
+    -- xivl-decomp:docs/actor/zone-arrival-and-loading-release.md, Types that keep the screen
+    getWorldManager():changeZoneContent(player, area, route.x, route.y, route.z, route.rot, 15)
     return true
 end
 

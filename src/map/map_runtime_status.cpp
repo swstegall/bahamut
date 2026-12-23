@@ -883,7 +883,7 @@ EventRuntimeResult MapRuntime::AddActorStatusEffect(
         const auto spec = battleCommandRegistry_.Lookup(static_cast<std::uint16_t>(session->lastBattleCommandId));
         if (spec)
         {
-            AppendComboProperties(actorId, spec->comboId1, spec->comboId2, packetResult.clientSends);
+            AppendComboProperties(actorId, spec->comboId1, spec->comboId2, packetResult.clientSends, ComboCostBonusRate(battleCommandRegistry_, spec->comboId1, spec->comboId2));
         }
     }
     return packetResult;

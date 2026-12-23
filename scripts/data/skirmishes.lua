@@ -46,7 +46,7 @@ skirmish.isles =
         areaName = 'SkirmishLockesLie',
         script = 'skirmishes/Lockes_Lie',
         director = 'Quest/QuestDirectorNMRush01',
-        entry = { x = 950.0, y = 1.0, z = 1040.0, rot = 0.0, spawnType = 0x10 },
+        entry = { x = 950.0, y = 1.0, z = 1040.0, rot = 0.0, spawnType = 15 },
         fronts =
         {
             { 236000, 236001, 236002, 236003, 236004 },
@@ -64,7 +64,7 @@ skirmish.isles =
         areaName = 'SkirmishTurtlebackIsland',
         script = 'skirmishes/Turtleback_Island',
         director = 'Quest/QuestDirectorNMRush02',
-        entry = { x = -1098.503, y = 0.795, z = 1009.137, rot = 1.522, spawnType = 0x10 },
+        entry = { x = -1098.503, y = 0.795, z = 1009.137, rot = 1.522, spawnType = 15 },
         -- Spawn ids by attacker then point: 237000 + attacker * 5 + point.
         pointCount = 5,
         waves = { 237000, 237005, 237010, 237015 },

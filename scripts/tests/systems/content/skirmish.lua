@@ -220,6 +220,7 @@ describe('Skirmish guide', function()
             assert(created.cap == 8 and #created.ids == 4 and created.path == skirmish.areaPath)
             assert(director.started and player.director == director and player.loginDirector == director)
             assert(#zoneChanges == 1 and zoneChanges[1].area == area and zoneChanges[1].x == isle.entry.x)
+            assert(zoneChanges[1].spawnType == 15, 'no script releases a type 16 loading screen')
             assert(player.trace.ended == 1)
         end
     end)

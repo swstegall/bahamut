@@ -139,15 +139,13 @@ inline constexpr CommandPalettePacketDefinition kCommandPalettePackets[] = {
     AppendLuaBoolean(params, true);
     AppendLuaInt32(params, 0);
     AppendLuaBoolean(params, false);
-    const std::uint32_t nowSeconds = spawnClockSeconds();
-    for (std::size_t index = 0; index < character.timers.values.size(); ++index)
+    // The words are absolute server times: the client stores them as they are and
+    // subtracts its server clock.
+    // xivl-decomp:docs/actor/actor-instantiation-and-self-player.md, Stream reads
+    // xivl-client-scripts:docs/myplayer-timer-consumers.md
+    for (const std::uint32_t timer : character.timers.values)
     {
-        const std::uint32_t timer = character.timers.values[index];
-        const std::uint32_t clientValue =
-            index == static_cast<std::size_t>(CharacterTimerSlot::ReturnTimer)
-                ? RemainingCharacterTimer(timer, nowSeconds)
-                : timer;
-        AppendLuaInt32(params, static_cast<std::int32_t>(clientValue));
+        AppendLuaInt32(params, static_cast<std::int32_t>(timer));
     }
     AppendLuaBoolean(params, true);
     AppendLuaEnd(params);

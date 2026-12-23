@@ -156,3 +156,33 @@ TEST_CASE("Parsimony halves only an attack spell MP quote", "[map][battle][parsi
     CHECK(plain.effectiveMpQuote == 14U);
     CHECK(plain.parsimonyGeneration == 0U);
 }
+
+TEST_CASE("A job spell quotes the level-scaled MP cost", "[map][battle][spell-cost]")
+{
+    using namespace bahamut::map;
+    PrimedMapRuntime<FakeMapLuaRuntime> primed(MakeCharacter());
+    bahamut::map::MapRuntime&           runtime = primed.runtime;
+    auto*                               caster  = runtime.Sessions().GetSession(0x100U);
+    REQUIRE(caster != nullptr);
+    caster->character->actorState                = bahamut::protocol::map::kSetActorStateActive;
+    caster->character->parameters.mainSkill      = bahamut::ClassId::Thm;
+    caster->character->parameters.mainSkillLevel = 50U;
+    caster->character->classLevels.thm           = 50U;
+    caster->character->currentJob                = bahamut::ClassId::Blm;
+    caster->character->parameters.hp = caster->character->parameters.hpMax = 100U;
+    caster->character->parameters.mpMax                                    = 1000U;
+
+    constexpr std::uint16_t kFlare = 27318U;
+    BattleCommandSpec       spell;
+    spell.commandType = BattleCommandType::Magic;
+    spell.mainTarget  = 31U;
+    spell.mpCost      = 200U;
+    REQUIRE(runtime.BattleCommands().Register(kFlare, spell));
+    // Flare is a job action, so it has to be acquired to reach the MP gate.
+    caster->character->acquiredCommands = { kFlare };
+    caster->character->parameters.mp    = 559U;
+    CHECK(runtime.CastBattleCommand(0x100U, kFlare, caster->ActorId(), 1000U).error == MapCastBattleCommandError::InsufficientMp);
+    caster->character->parameters.mp = 560U;
+    REQUIRE(runtime.CastBattleCommand(0x100U, kFlare, caster->ActorId(), 1000U).Succeeded());
+    CHECK(caster->activeBattleCommand.CurrentRequest().effectiveMpQuote == 560U);
+}

@@ -3137,6 +3137,7 @@ describe('command script content behavior (emote / chocobo / ability / party)', 
                     return director
                 end,
                 getGuildleveReward = function() return nil end,
+                getZoneId = function() return 171 end,
                 getZone = function()
                     return { contentFinished = function() contentFinished = true end }
                 end,
@@ -3191,6 +3192,55 @@ describe('command script content behavior (emote / chocobo / ability / party)', 
                 'Guildleve landing should preserve the computed rotation')
             assert(directorEnded and playerEnded and contentFinished,
                 'Guildleve landing should finish the area, close the director and the event')
+        end)
+        it('moves without a zone change when the camp is in the current zone', function()
+            for _, participant in ipairs({ false, true }) do
+                local entity, env = loadCommand('scripts/actor_templates/object/GuildleveWarpPoint.lua')
+                env.bahamut.aetheryte.teleportPositions =
+                {
+                    [1280032] = { 33.000, 200.100, -482.000, 0.000, 170 },
+                }
+
+                local order = {}
+                local director =
+                {
+                    guildleveId = 11601,
+                    campId = 1280032,
+                    isPartyParticipant = participant,
+                    endDirector = function() order[#order + 1] = 'endDirector' end,
+                }
+                local player =
+                {
+                    getGuildleveDirector = function() return director end,
+                    getGuildleveReward = function() return nil end,
+                    getZoneId = function() return 170 end,
+                    getZone = function() return { contentFinished = function() end } end,
+                    endEvent = function() order[#order + 1] = 'endEvent' end,
+                }
+                env.getGuildleveData = function() return { aetheryte = 1280022, campOverride = 1280032 } end
+                env.callClientFunction = function(_player, method)
+                    if method == 'eventTalkGuildleveWarp' then
+                        return 3
+                    end
+                end
+                env.bahamut.utils = env.bahamut.utils or {}
+                env.bahamut.utils.getRandomPointInBand = function() return { x = 35.000, y = -484.000 } end
+                env.bahamut.utils.getAngleFacing = function() return 1.5 end
+                env.getWorldManager = function()
+                    return
+                    {
+                        warpToPosition = function(_self, _player, x, y, z, rot)
+                            assert(x == 35 and y == 200.1 and z == -484 and rot == 1.5)
+                            order[#order + 1] = 'move'
+                        end,
+                    }
+                end
+
+                entity.onEventStarted(player, nil, 'talkDefault')
+
+                assert(table.concat(order, ' ') == 'endDirector endEvent move',
+                    'the director ends once, then the event, then the move')
+            end
         end)
     end)
 end)
