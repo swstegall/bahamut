@@ -56,6 +56,7 @@ local withoutResource  =
     [bahamut.weather.HOT] = true,
     [bahamut.weather.SNOWY] = true,
     [bahamut.weather.WINTRY] = true,
+    [8033] = true, -- STARLIGHT
 }
 
 local fail             = bahamut.gmCommands.usageReporter('weather', '<weather id or name>')

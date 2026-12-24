@@ -280,6 +280,7 @@ describe('gm weather dalamud send spawnmob despawnmob', function()
             { 'hot',      8013 },
             { '8015',     8015 },
             { 'wintry',   8016 },
+            { 'starlight', 8033 },
         }
 
         for i, case in ipairs(cases) do
