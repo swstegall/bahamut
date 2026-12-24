@@ -273,13 +273,13 @@ describe('gm weather dalamud send spawnmob despawnmob', function()
         local command = loadCommand('weather')
         local cases =
         {
-            { 'windy',    8005 },
-            { '8008',     8008 },
-            { 'thundery', 8009 },
-            { '8011',     8011 },
-            { 'hot',      8013 },
-            { '8015',     8015 },
-            { 'wintry',   8016 },
+            { 'windy',     8005 },
+            { '8008',      8008 },
+            { 'thundery',  8009 },
+            { '8011',      8011 },
+            { 'hot',       8013 },
+            { '8015',      8015 },
+            { 'wintry',    8016 },
             { 'starlight', 8033 },
         }
 
