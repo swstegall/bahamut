@@ -43,6 +43,21 @@ local weatherIds       =
     TWILIGHT = bahamut.weather.TWILIGHT,
 }
 
+-- The client's region weather table has no resource for these ids, and it shows
+-- the region's fallback weather for an id the region does not list
+-- (xivl-decomp:docs/resource/region-weather-resource-rows.md,
+-- xivl-decomp:docs/net/weather-transition-runtime.md, Region lookup and resource key).
+local withoutResource  =
+{
+    [bahamut.weather.WINDY] = true,
+    [bahamut.weather.SHOWERY] = true,
+    [bahamut.weather.THUNDERY] = true,
+    [bahamut.weather.DUSTY] = true,
+    [bahamut.weather.HOT] = true,
+    [bahamut.weather.SNOWY] = true,
+    [bahamut.weather.WINTRY] = true,
+}
+
 local fail             = bahamut.gmCommands.usageReporter('weather', '<weather id or name>')
 
 local function weatherIdFor(value)
@@ -86,7 +101,12 @@ function commandObject.onTrigger(player, argument)
     end
 
     player:getZone():setWeather(weather, 1, player, false)
-    bahamut.gmCommands.info(player, 'weather', string.format('Weather set to %d.', weather))
+    local message = string.format('Weather set to %d.', weather)
+    if withoutResource[weather] then
+        message = message .. ' The client has no resource for it, so the region fallback weather shows.'
+    end
+
+    bahamut.gmCommands.info(player, 'weather', message)
 end
 
 return commandObject
