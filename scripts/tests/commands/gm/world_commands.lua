@@ -260,6 +260,44 @@ describe('gm weather dalamud send spawnmob despawnmob', function()
             'numeric Starlight weather ID should map to authored 8033')
     end)
 
+    it('reports the region fallback for ids the client has no resource for', function()
+        local calls = {}
+        local zone =
+        {
+            setWeather = function(_self, weather)
+                table.insert(calls, weather)
+            end,
+        }
+        local messages = {}
+        local player = makePlayer(zone, messages)
+        local command = loadCommand('weather')
+        local cases =
+        {
+            { 'windy',     8005 },
+            { '8008',      8008 },
+            { 'thundery',  8009 },
+            { '8011',      8011 },
+            { 'hot',       8013 },
+            { '8015',      8015 },
+            { 'wintry',    8016 },
+            { 'starlight', 8033 },
+        }
+
+        for i, case in ipairs(cases) do
+            command.onTrigger(player, case[1])
+
+            assert(calls[i] == case[2], case[1] .. ' should still set ' .. case[2])
+            assert(#messages == i, case[1] .. ' should report once')
+            assert(string.find(messages[i][3], 'region fallback', 1, true),
+                case[1] .. ' should report the region fallback')
+        end
+
+        command.onTrigger(player, '8001')
+
+        assert(messages[#messages][3] == 'Weather set to 8001.',
+            'an id with a client resource should report no fallback')
+    end)
+
     it('rejects noncanonical weather values and scene-state subforms', function()
         local calls = {}
         local zone =
